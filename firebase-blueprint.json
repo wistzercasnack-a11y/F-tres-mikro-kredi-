@@ -1,0 +1,2865 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated client profile and financial summary stored securely in Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "clientCode": {
+          "type": "string",
+          "pattern": "^FMK-[A-Z0-9]+$",
+          "maxLength": 20
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "phoneNormalized": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "zone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "clientStatus": {
+          "type": "string",
+          "enum": ["🟢 Fidèl", "🟢 A Jou", "🟡 Reta", "🔴 Reta", "🔴 Lis Nwa"]
+        },
+        "walletBalance": {
+          "type": "number"
+        },
+        "totalLoanDisbursed": {
+          "type": "number"
+        },
+        "totalPaymentsMade": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "phone",
+        "zone",
+        "walletBalance",
+        "totalLoanDisbursed",
+        "totalPaymentsMade",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoanApplication": {
+      "title": "LoanApplication",
+      "description": "Official business loan or business idea financing application with 150 Goud registration proof.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "clientCode": {
+          "type": "string",
+          "pattern": "^FMK-[A-Z0-9]+$",
+          "maxLength": 20
+        },
+        "userEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["business_loan", "business_idea"]
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "phoneNormalized": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "businessType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "address": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "monthlyRevenue": {
+          "type": "number"
+        },
+        "projectDetails": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "presentationMethod": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "idType": {
+          "type": "string",
+          "enum": ["CIN", "Lisans Kondwi", "Paspò"]
+        },
+        "idNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "idPhotoPreview": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "selfiePhotoPreview": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "faceVerified": {
+          "type": "boolean"
+        },
+        "faceMatchSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "clientSignatureDataUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "guarantorName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "guarantorPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "guarantorSignatureDataUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "createdByAgentName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdByAgentCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "officeReceiptNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "amount": {
+          "type": "number"
+        },
+        "months": {
+          "type": "integer"
+        },
+        "monthlyPayment": {
+          "type": "number"
+        },
+        "totalRepayment": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["MonCash", "Natcash"]
+        },
+        "transactionCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "receiptPhotoPreview": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "acceptedTerms": {
+          "type": "boolean"
+        },
+        "acceptedDiscipline": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Ankou",
+            "Apwouve",
+            "Pa Kalifye",
+            "🎉 Kalifye pou Prè",
+            "⏳ Pa Pase Tès la (Bloke 15 Jou)"
+          ]
+        },
+        "testFailedAtMs": {
+          "type": "integer"
+        },
+        "testEvaluatedBy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "testUnlockedAtMs": {
+          "type": "integer"
+        },
+        "testScore": {
+          "type": "integer"
+        },
+        "testTotalQuestions": {
+          "type": "integer"
+        },
+        "testCheated": {
+          "type": "boolean"
+        },
+        "testTakenAtMs": {
+          "type": "integer"
+        },
+        "workflowStage": {
+          "type": "string",
+          "enum": [
+            "tann_tes_evalyasyon",
+            "echwe_tes_bloke",
+            "anile_48h_ekspire",
+            "sipevizyon_ankete_teren",
+            "verifikasyon_administrasyon",
+            "pre_apwouve_pou_retire",
+            "rejet_final"
+          ]
+        },
+        "testDeadlineMs": {
+          "type": "integer"
+        },
+        "fieldSupervisionStatus": {
+          "type": "string",
+          "enum": ["Ankou", "Valide"]
+        },
+        "fieldSupervisorName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "fieldSupervisionNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "fieldSupervisionAtLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "fieldHomeAddress": { "type": "string", "maxLength": 200 },
+        "fieldResidenceDuration": { "type": "string", "maxLength": 80 },
+        "fieldHousingStatus": {
+          "type": "string",
+          "enum": ["Mèt Kay la (Pwopriyetè)", "Lwe (Lokasyon)", "Se Mèt Kay la (Pwopriyetè)", "Se Lwe li Lwe l (Lokasyon)"]
+        },
+        "fieldHousePhotoUrl": { "type": "string", "maxLength": 350000 },
+        "fieldBusinessLocationType": {
+          "type": "string",
+          "enum": ["Lokal / Plas Fiks", "Pa gen Lokal Fiks (Machann nan lari / Mache)", "Li gen yon Lokal / Plas Fiks", "Li pa gen Lokal Fiks (Machann nan lari / Mache)"]
+        },
+        "fieldBusinessAddress": { "type": "string", "maxLength": 200 },
+        "fieldBusinessPhotoUrl": { "type": "string", "maxLength": 350000 },
+        "fieldClientPresencePhotoUrl": { "type": "string", "maxLength": 350000 },
+        "fieldGpsCoords": { "type": "string", "maxLength": 100 },
+        "fieldGpsTimestampLabel": { "type": "string", "maxLength": 80 },
+        "fieldDossierNumber": { "type": "string", "maxLength": 60 },
+        "fieldClientConfirmedName": { "type": "string", "maxLength": 100 },
+        "fieldBusinessDuration": { "type": "string", "maxLength": 80 },
+        "fieldInventoryValueGoud": { "type": "number" },
+        "fieldRepaymentCapacity": { "type": "string", "maxLength": 160 },
+        "fieldNeighbor1Name": { "type": "string", "maxLength": 100 },
+        "fieldNeighbor1Opinion": { "type": "string", "maxLength": 300 },
+        "fieldNeighbor2Name": { "type": "string", "maxLength": 100 },
+        "fieldNeighbor2Opinion": { "type": "string", "maxLength": 300 },
+        "fieldGuarantorName": { "type": "string", "maxLength": 100 },
+        "fieldGuarantorPhone": { "type": "string", "maxLength": 30 },
+        "fieldGuarantorAddress": { "type": "string", "maxLength": 200 },
+        "fieldGuarantorRelation": { "type": "string", "maxLength": 80 },
+        "fieldRecommendation": {
+          "type": "string",
+          "enum": ["Rekòmande pou Prè", "Refize / Sispèk", "Pa Rekòmande (Risk Wo)"]
+        },
+        "fieldAgentCode": { "type": "string", "maxLength": 40 },
+        "fieldAgentZone": { "type": "string", "maxLength": 60 },
+        "disbursementDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "disbursementTime": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "disbursementBranch": {
+          "type": "string",
+          "enum": ["", "Biwo Delmas 24", "Biwo Solino"]
+        },
+        "adminApprovedBy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "adminApprovalAtLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userEmail",
+        "type",
+        "fullName",
+        "phone",
+        "zone",
+        "businessType",
+        "address",
+        "monthlyRevenue",
+        "projectDetails",
+        "presentationMethod",
+        "idType",
+        "idNumber",
+        "idPhotoPreview",
+        "amount",
+        "months",
+        "monthlyPayment",
+        "totalRepayment",
+        "paymentMethod",
+        "transactionCode",
+        "receiptPhotoPreview",
+        "acceptedTerms",
+        "acceptedDiscipline",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TournamentRegistration": {
+      "title": "TournamentRegistration",
+      "description": "Tournoi du Savoir Fòtres registration record with 500 Goud fee and unique participant ticket code.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ticketCode": {
+          "type": "string",
+          "pattern": "^(|TDS-2026-[A-Z0-9]+)$",
+          "maxLength": 30
+        },
+        "lastName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "age": {
+          "type": "integer"
+        },
+        "birthDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "address": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["MonCash", "Natcash"]
+        },
+        "transactionCode": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "receiptPhotoPreview": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "feeAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Ankou", "Apwouve", "Pa Kalifye"]
+        },
+        "verifyingAgentName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "dataValidated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "ticketCode",
+        "lastName",
+        "firstName",
+        "age",
+        "birthDate",
+        "grade",
+        "address",
+        "phone",
+        "paymentMethod",
+        "transactionCode",
+        "receiptPhotoPreview",
+        "feeAmount",
+        "status",
+        "verifyingAgentName",
+        "dataValidated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TournamentStats": {
+      "title": "TournamentStats",
+      "description": "Public participant capacity counter for Tournoi du Savoir (max 400).",
+      "type": "object",
+      "properties": {
+        "registeredCount": {
+          "type": "integer"
+        },
+        "maxCapacity": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["registeredCount", "maxCapacity", "updatedAt"]
+    },
+    "GroupPost": {
+      "title": "GroupPost",
+      "description": "Official Fòtres announcements and sponsored client business promotions shown in Gwoup.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Anons Jeneral",
+            "Pwogram Prè",
+            "Ide Biznis",
+            "Tournoi du Savoir",
+            "Aviz Enpòtan",
+            "Piblisite Sponsorize"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2000
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "imagePreview": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "isSponsored": {
+          "type": "boolean"
+        },
+        "authorEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "title",
+        "message",
+        "duration",
+        "imagePreview",
+        "isPinned",
+        "isSponsored",
+        "authorEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DisciplineMessage": {
+      "title": "DisciplineMessage",
+      "description": "Agent discipline alert or late payment reminder sent directly to a client account.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "targetUserId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "targetUserName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "targetUserEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "agentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1500
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "targetUserId",
+        "targetUserName",
+        "targetUserEmail",
+        "agentName",
+        "message",
+        "acknowledged",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoanPayment": {
+      "title": "LoanPayment",
+      "description": "Verified payment or fee entry tracked in 8-hour shift windows.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "userEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Enskripsyon 150 G",
+            "Enskripsyon 157.50 G",
+            "Peman Prè",
+            "Asirans 2%",
+            "Tournoi 500 G"
+          ]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["Biwo Delmas 24", "Biwo Solino", "MonCash", "Natcash"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "periodSlot": {
+          "type": "string",
+          "enum": ["00:00 - 08:00", "08:00 - 16:00", "16:00 - 00:00"]
+        },
+        "recordedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "userEmail",
+        "category",
+        "amount",
+        "method",
+        "note",
+        "dateKey",
+        "periodSlot",
+        "recordedBy",
+        "createdAt"
+      ]
+    },
+    "AuditReceipt": {
+      "title": "AuditReceipt",
+      "description": "Archived 8-hour balance receipt generated by administration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "periodSlot": {
+          "type": "string",
+          "enum": ["00:00 - 08:00", "08:00 - 16:00", "16:00 - 00:00"]
+        },
+        "generatedAtLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "controlType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "periodRegistrations": {
+          "type": "integer"
+        },
+        "dayRegistrations": {
+          "type": "integer"
+        },
+        "pendingCount": {
+          "type": "integer"
+        },
+        "approvedCount": {
+          "type": "integer"
+        },
+        "rejectedCount": {
+          "type": "integer"
+        },
+        "periodRegAmount": {
+          "type": "number"
+        },
+        "periodLoanRegAmount": {
+          "type": "number"
+        },
+        "periodTourneyAmount": {
+          "type": "number"
+        },
+        "periodInsuranceAmount": {
+          "type": "number"
+        },
+        "periodLoanPaymentAmount": {
+          "type": "number"
+        },
+        "periodTotalAmount": {
+          "type": "number"
+        },
+        "dayLoanRegAmount": {
+          "type": "number"
+        },
+        "dayTourneyAmount": {
+          "type": "number"
+        },
+        "dayInsuranceAmount": {
+          "type": "number"
+        },
+        "dayLoanPaymentAmount": {
+          "type": "number"
+        },
+        "dayTotalAmount": {
+          "type": "number"
+        },
+        "carriedOverBalance": {
+          "type": "number"
+        },
+        "totalInflows": {
+          "type": "number"
+        },
+        "totalOutflows": {
+          "type": "number"
+        },
+        "expectedOfficeBalance": {
+          "type": "number"
+        },
+        "depositCashBalance": {
+          "type": "number"
+        },
+        "operationsProfitBalance": {
+          "type": "number"
+        },
+        "periodExpensesAmount": {
+          "type": "number"
+        },
+        "periodWithdrawalsAmount": {
+          "type": "number"
+        },
+        "periodDisbursementsAmount": {
+          "type": "number"
+        },
+        "periodKanneDepositsAmount": {
+          "type": "number"
+        },
+        "periodFeesAmount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "dateKey",
+        "dateLabel",
+        "periodSlot",
+        "generatedAtLabel",
+        "controlType",
+        "periodRegistrations",
+        "dayRegistrations",
+        "pendingCount",
+        "approvedCount",
+        "rejectedCount",
+        "periodRegAmount",
+        "periodLoanRegAmount",
+        "periodTourneyAmount",
+        "periodInsuranceAmount",
+        "periodLoanPaymentAmount",
+        "periodTotalAmount",
+        "dayLoanRegAmount",
+        "dayTourneyAmount",
+        "dayInsuranceAmount",
+        "dayLoanPaymentAmount",
+        "dayTotalAmount",
+        "createdAt"
+      ]
+    },
+    "OfficeExpense": {
+      "title": "OfficeExpense",
+      "description": "Real validated office cash expense deducted from dynamic operations caisse.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Lwaye Biwo",
+            "Kouran / EDH / Jeneratè",
+            "Salè Ajan",
+            "Founiti & Enpresyon",
+            "Transpò & Teren",
+            "Entènèt & Telefòn",
+            "Lòt Depans Reyèl"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "amountGoud": {
+          "type": "number"
+        },
+        "branch": {
+          "type": "string",
+          "enum": ["Biwo Delmas 24", "Biwo Solino", "Administrasyon"]
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "periodSlot": {
+          "type": "string",
+          "enum": ["00:00 - 08:00", "08:00 - 16:00", "16:00 - 00:00"]
+        },
+        "recordedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "description",
+        "amountGoud",
+        "branch",
+        "dateKey",
+        "periodSlot",
+        "recordedBy",
+        "createdAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicitly provisioned administrator identity document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "InsuranceClaim": {
+      "title": "InsuranceClaim",
+      "description": "Merchant solidarity insurance claim, field investigation status, date/year verification, loan pause, and agent-assigned payout code.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "userEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "zone": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "hardshipType": {
+          "type": "string",
+          "enum": [
+            "Lanmò nan fanmi",
+            "Peye lekòl timoun",
+            "Vòl nan biznis ou",
+            "Malè / Maladi grav",
+            "Ti pwoblèm (Poz sou prè)",
+            "Lòt enprevi"
+          ]
+        },
+        "description": { "type": "string", "maxLength": 1000 },
+        "incidentDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "documentYear": { "type": "integer" },
+        "dateVerificationStatus": {
+          "type": "string",
+          "enum": ["Verifye Ane Kouran", "Avètisman Dat/Ane", "Tann Verifikasyon Ajan"]
+        },
+        "dateVerificationNote": { "type": "string", "maxLength": 300 },
+        "proofPhotoPreview": { "type": "string", "maxLength": 350000 },
+        "acceptedSolidarityRule": { "type": "boolean" },
+        "treatingAgentName": { "type": "string", "maxLength": 100 },
+        "investigatorName": { "type": "string", "maxLength": 100 },
+        "fieldInvestigationStatus": {
+          "type": "string",
+          "enum": ["Tann Anketè Teren", "Konfime sou Teren (Veridik)", "Pa Konfime"]
+        },
+        "insuranceCode": { "type": "string", "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["Ankou", "Poz Prè", "Apwouve Debousman", "Pa Kalifye"]
+        },
+        "pauseDays": { "type": "integer" },
+        "approvedAmount": { "type": "number" },
+        "pickupBranch": { "type": "string", "enum": ["", "Biwo Delmas 24", "Biwo Solino"] },
+        "adminNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "userEmail",
+        "phone",
+        "zone",
+        "hardshipType",
+        "description",
+        "incidentDate",
+        "documentYear",
+        "dateVerificationStatus",
+        "dateVerificationNote",
+        "proofPhotoPreview",
+        "acceptedSolidarityRule",
+        "treatingAgentName",
+        "investigatorName",
+        "fieldInvestigationStatus",
+        "insuranceCode",
+        "status",
+        "pauseDays",
+        "approvedAmount",
+        "pickupBranch",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoyaltyProfile": {
+      "title": "LoyaltyProfile",
+      "description": "Public Fòtres Fidelite point locker per client (no PII: only displayName, points out of 30, accumulated no-loan demands out of 7, and prize qualification).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "points": { "type": "integer" },
+        "demandsAccumulated": { "type": "integer" },
+        "prizeQualified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "points",
+        "demandsAccumulated",
+        "prizeQualified",
+        "updatedAt"
+      ]
+    },
+    "LoyaltyOperation": {
+      "title": "LoyaltyOperation",
+      "description": "Payment verification queue item awaiting strict agent confirmation before awarding loyalty points or demand counter increments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "operationType": {
+          "type": "string",
+          "enum": [
+            "paid_loan",
+            "demand_no_loan",
+            "tournament_finished",
+            "blocked_savings_finished",
+            "manual_deduction"
+          ]
+        },
+        "sourceRefId": { "type": "string", "maxLength": 128 },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["MonCash", "Natcash", "Biwo Delmas 24", "Biwo Solino"]
+        },
+        "transactionCode": { "type": "string", "maxLength": 80 },
+        "receiptPhotoPreview": { "type": "string", "maxLength": 350000 },
+        "amount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "⏳ Ap tann Verifikasyon Kòb",
+            "✅ Kòb Konfime",
+            "❌ Rejte — Pa gen Pwen",
+            "↩️ Pwen Retire (Erè Ajan)"
+          ]
+        },
+        "agentNote": { "type": "string", "maxLength": 300 },
+        "verifiedByAgent": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "phone",
+        "operationType",
+        "sourceRefId",
+        "paymentMethod",
+        "transactionCode",
+        "receiptPhotoPreview",
+        "amount",
+        "status",
+        "agentNote",
+        "verifiedByAgent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlockedSavingsReservation": {
+      "title": "BlockedSavingsReservation",
+      "description": "In-office 1-to-12 month blocked savings reservation (no online payment) earning 10% annual interest (0.83%/month) and +1 loyalty point upon completion.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "pattern": "^FMK-[A-Z0-9]+$", "maxLength": 20 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "preferredBranch": { "type": "string", "enum": ["Biwo Delmas 24", "Biwo Solino"] },
+        "amount": { "type": "number" },
+        "months": { "type": "integer" },
+        "monthlyInterest": { "type": "number" },
+        "totalInterest": { "type": "number" },
+        "totalReturn": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Rezève pou Biwo",
+            "Kontra Siyen (Aktif)",
+            "Fini — Peye nan Biwo",
+            "Anile"
+          ]
+        },
+        "signatureDataUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "createdByAgentName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "officeReceiptNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "agentNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "fullName",
+        "phone",
+        "preferredBranch",
+        "amount",
+        "months",
+        "monthlyInterest",
+        "totalInterest",
+        "totalReturn",
+        "status",
+        "agentNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RegisteredIdRecord": {
+      "title": "RegisteredIdRecord",
+      "description": "Zero-PII normalized registry mapping CIN / Driver License / Passport keys to prevent duplicate loan registrations across accounts.",
+      "type": "object",
+      "properties": {
+        "idKey": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "idType": { "type": "string", "enum": ["CIN", "Lisans Kondwi", "Paspò"] },
+        "maskedNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "ownerUserId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "lastApplicationId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Ankou",
+            "Apwouve",
+            "Pa Kalifye",
+            "🎉 Kalifye pou Prè",
+            "⏳ Pa Pase Tès la (Bloke 15 Jou)"
+          ]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "idKey",
+        "idType",
+        "maskedNumber",
+        "ownerUserId",
+        "lastApplicationId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RegisteredPhoneRecord": {
+      "title": "RegisteredPhoneRecord",
+      "description": "Zero-PII normalized phone registry mapping normalized digits to prevent duplicate client registrations across accounts.",
+      "type": "object",
+      "properties": {
+        "phoneKey": { "type": "string", "pattern": "^[0-9]{7,20}$", "maxLength": 20 },
+        "maskedPhone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "ownerUserId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "lastApplicationId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Ankou",
+            "Apwouve",
+            "Pa Kalifye",
+            "🎉 Kalifye pou Prè",
+            "⏳ Pa Pase Tès la (Bloke 15 Jou)"
+          ]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "phoneKey",
+        "maskedPhone",
+        "ownerUserId",
+        "lastApplicationId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaissesCounters": {
+      "title": "CaissesCounters",
+      "description": "Atomic aggregate counters for the 3 Fòtres financial caisses (Kapital Prè, Asirans Ti Machann, Epay Bloke & Tournoi) and platform totals.",
+      "type": "object",
+      "properties": {
+        "caissePreTotalGoud": { "type": "number" },
+        "caisseAsiransTotalGoud": { "type": "number" },
+        "caisseEpayTournoiTotalGoud": { "type": "number" },
+        "totalClientsCount": { "type": "integer" },
+        "loanRegistrationsCount": { "type": "integer" },
+        "approvedLoansCount": { "type": "integer" },
+        "totalDisbursedGoud": { "type": "number" },
+        "totalRepaymentsGoud": { "type": "number" },
+        "blockedSavingsCount": { "type": "integer" },
+        "blockedSavingsAmountGoud": { "type": "number" },
+        "insuranceClaimsCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "caissePreTotalGoud",
+        "caisseAsiransTotalGoud",
+        "caisseEpayTournoiTotalGoud",
+        "totalClientsCount",
+        "loanRegistrationsCount",
+        "approvedLoansCount",
+        "totalDisbursedGoud",
+        "totalRepaymentsGoud",
+        "blockedSavingsCount",
+        "blockedSavingsAmountGoud",
+        "insuranceClaimsCount",
+        "updatedAt"
+      ]
+    },
+    "AgentContract": {
+      "title": "AgentContract",
+      "description": "Mandatory office agent employment & discipline contract with AI ID-vs-selfie facial verification and HTML5 signature.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "agentUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "agentEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "agentCode": { "type": "string", "maxLength": 40 },
+        "authorizedAgentDocId": { "type": "string", "maxLength": 128 },
+        "zone": { "type": "string", "maxLength": 60 },
+        "role": { "type": "string", "enum": ["Kesye Biwo", "Anketè Teren", "Toulede"] },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "cinNumber": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "branch": { "type": "string", "enum": ["Biwo Solino", "Biwo Delmas 24"] },
+        "idPhotoPreview": { "type": "string", "maxLength": 350000 },
+        "selfiePhotoPreview": { "type": "string", "maxLength": 350000 },
+        "faceVerified": { "type": "boolean" },
+        "faceMatchSummary": { "type": "string", "maxLength": 300 },
+        "signatureDataUrl": { "type": "string", "maxLength": 200000 },
+        "acceptedRules": { "type": "boolean" },
+        "monthlySalaryGoud": { "type": "number" },
+        "signedAtLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "agentUid",
+        "agentEmail",
+        "agentCode",
+        "fullName",
+        "phone",
+        "cinNumber",
+        "branch",
+        "idPhotoPreview",
+        "selfiePhotoPreview",
+        "faceVerified",
+        "faceMatchSummary",
+        "signatureDataUrl",
+        "acceptedRules",
+        "monthlySalaryGoud",
+        "signedAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KanneSabotay": {
+      "title": "KanneSabotay",
+      "description": "Digital customizable Ti Kanè Sabotay savings ledger synchronized in real time between bureau and client.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "pattern": "^FMK-[A-Z0-9]+$", "maxLength": 20 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "handAmount": { "type": "number" },
+        "totalCases": { "type": "integer" },
+        "filledCases": { "type": "integer" },
+        "currentBalance": { "type": "number" },
+        "targetTotal": { "type": "number" },
+        "managementFeesDeducted": { "type": "number" },
+        "feeMilestonesPaid": { "type": "integer" },
+        "caseDatesJson": { "type": "string", "maxLength": 25000 },
+        "lastDepositAtLabel": { "type": "string", "maxLength": 60 },
+        "lastReceiptNumber": { "type": "string", "maxLength": 30 },
+        "lastAgentName": { "type": "string", "maxLength": 100 },
+        "clientCinNumber": { "type": "string", "maxLength": 60 },
+        "idPhotoPreview": { "type": "string", "maxLength": 350000 },
+        "clientSignatureDataUrl": { "type": "string", "maxLength": 200000 },
+        "maturityDateLabel": { "type": "string", "maxLength": 60 },
+        "maturityAtMs": { "type": "number" },
+        "openedByAgentName": { "type": "string", "maxLength": 100 },
+        "openedByAgentCode": { "type": "string", "maxLength": 40 },
+        "lastPartnerCode": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["Aktif", "Konplete", "Retire"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userName",
+        "phone",
+        "title",
+        "handAmount",
+        "totalCases",
+        "filledCases",
+        "currentBalance",
+        "targetTotal",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DigitalReceipt": {
+      "title": "DigitalReceipt",
+      "description": "Official Fòtres digital receipt (#RES-XXXX) shareable directly on WhatsApp.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "receiptNumber": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 20 },
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "clientPhone": { "type": "string", "maxLength": 30 },
+        "operationType": {
+          "type": "string",
+          "enum": [
+            "Enskripsyon Prè 157.50G",
+            "Depo Kanè Sabotay",
+            "Retrè Epay",
+            "Epay Bloke",
+            "Vèsman Prè",
+            "Vèsman Prè 25,000G",
+            "Retrè Kat Debi",
+            "Peman Boutik (Kat Debi)",
+            "Bonus JÈN YO ANVAN 1,000G",
+            "Pèman Sòl Gwoup",
+            "Remèt Kòb Gwoup",
+            "Ralonj Kapital (Top-Up)"
+          ]
+        },
+        "amount": { "type": "number" },
+        "newBalance": { "type": "number" },
+        "loyaltyPoints": { "type": "integer" },
+        "agentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "agentCode": { "type": "string", "maxLength": 40 },
+        "branch": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "timeLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "receiptNumber",
+        "userId",
+        "clientName",
+        "clientPhone",
+        "operationType",
+        "amount",
+        "newBalance",
+        "loyaltyPoints",
+        "agentName",
+        "branch",
+        "dateLabel",
+        "timeLabel",
+        "createdAt"
+      ]
+    },
+    "DebitCardRecord": {
+      "title": "DebitCardRecord",
+      "description": "Fòtres Digital Debit Card with deterministic 16-digit card number, QR payload, 500.00 Goud minimum initial deposit activation gate, and salted SHA-256 4-digit PIN hash.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 20 },
+        "holderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "cardNumber": { "type": "string", "minLength": 16, "maxLength": 24 },
+        "cardNumberNormalized": { "type": "string", "pattern": "^[0-9]{16}$" },
+        "last4": { "type": "string", "pattern": "^[0-9]{4}$" },
+        "qrPayload": { "type": "string", "minLength": 10, "maxLength": 200 },
+        "pinHash": { "type": "string", "maxLength": 128 },
+        "hasPin": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Ap Tann Depo 500G", "Aktif", "Bloke"] },
+        "activationDepositValidated": { "type": "boolean" },
+        "initialDepositAmount": { "type": "number" },
+        "activatedByAgentName": { "type": "string", "maxLength": 100 },
+        "activatedAtLabel": { "type": "string", "maxLength": 60 },
+        "lastTxnNumber": { "type": "string", "maxLength": 30 },
+        "lastTxnAtLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "clientCode",
+        "holderName",
+        "phone",
+        "cardNumber",
+        "cardNumberNormalized",
+        "last4",
+        "qrPayload",
+        "pinHash",
+        "hasPin",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DebitCardTransaction": {
+      "title": "DebitCardTransaction",
+      "description": "Atomic Fòtres Debit Card withdrawal or partner shop payment ledger (#TXN-XXXX).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "txnNumber": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "cardId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "cardLast4": { "type": "string", "pattern": "^[0-9]{4}$" },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 20 },
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "clientPhone": { "type": "string", "maxLength": 30 },
+        "kanneId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "kanneTitle": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "mode": {
+          "type": "string",
+          "enum": ["Retrè Kach nan Biwo", "Peman Boutik Patnè"]
+        },
+        "merchantName": { "type": "string", "maxLength": 120 },
+        "partnerCode": { "type": "string", "maxLength": 30 },
+        "amount": { "type": "number" },
+        "previousBalance": { "type": "number" },
+        "newBalance": { "type": "number" },
+        "agentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "agentCode": { "type": "string", "maxLength": 40 },
+        "branch": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "timeLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "txnNumber",
+        "cardId",
+        "cardLast4",
+        "userId",
+        "clientCode",
+        "clientName",
+        "clientPhone",
+        "kanneId",
+        "kanneTitle",
+        "mode",
+        "merchantName",
+        "amount",
+        "previousBalance",
+        "newBalance",
+        "agentName",
+        "agentCode",
+        "branch",
+        "dateLabel",
+        "timeLabel",
+        "createdAt"
+      ]
+    },
+    "DebitCardTerminalIndex": {
+      "title": "DebitCardTerminalIndex",
+      "description": "Zero-PII lookup index keyed by 16-digit normalized card number for Partner Merchant POS checkout verification.",
+      "type": "object",
+      "properties": {
+        "cardNumberNormalized": { "type": "string", "pattern": "^[0-9]{16}$" },
+        "cardId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "last4": { "type": "string", "pattern": "^[0-9]{4}$" },
+        "clientCode": { "type": "string", "maxLength": 20 },
+        "holderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Ap Tann Depo 500G", "Aktif", "Bloke"] },
+        "activationDepositValidated": { "type": "boolean" },
+        "initialDepositAmount": { "type": "number" },
+        "hasPin": { "type": "boolean" },
+        "pinHash": { "type": "string", "maxLength": 128 },
+        "activeKanneId": { "type": "string", "maxLength": 128 },
+        "activeKanneTitle": { "type": "string", "maxLength": 100 },
+        "availableBalanceGoud": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "cardNumberNormalized",
+        "cardId",
+        "userId",
+        "last4",
+        "clientCode",
+        "holderName",
+        "status",
+        "activationDepositValidated",
+        "initialDepositAmount",
+        "hasPin",
+        "pinHash",
+        "activeKanneId",
+        "activeKanneTitle",
+        "availableBalanceGoud",
+        "updatedAt"
+      ]
+    },
+    "PartnerBusiness": {
+      "title": "PartnerBusiness",
+      "description": "Partner Business (Boutik, Makèt, Famasi, Restoran) dossier opened by verified office agents with owner ID photo and signature.",
+      "type": "object",
+      "properties": {
+        "partnerCode": { "type": "string", "pattern": "^PAT-[0-9]{4}-[0-9]{3,}$", "maxLength": 30 },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessType": { "type": "string", "enum": ["Boutik Manje", "Makèt", "Famasi", "Restoran", "Lòt"] },
+        "ownerFullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "whatsappPhone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "addressZone": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "ownerIdPhotoPreview": { "type": "string", "maxLength": 350000 },
+        "ownerSignatureDataUrl": { "type": "string", "maxLength": 200000 },
+        "balanceGoud": { "type": "number" },
+        "totalSalesCount": { "type": "integer" },
+        "totalSalesVolumeGoud": { "type": "number" },
+        "totalPaidOutGoud": { "type": "number" },
+        "lastPaidOutAmount": { "type": "number" },
+        "lastPaidOutAtLabel": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Aktif", "Sispann"] },
+        "openedByAgentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "openedByAgentCode": { "type": "string", "maxLength": 40 },
+        "openedByAgentBranch": { "type": "string", "maxLength": 80 },
+        "openedAtLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "partnerCode",
+        "businessName",
+        "businessType",
+        "ownerFullName",
+        "whatsappPhone",
+        "phoneNormalized",
+        "addressZone",
+        "ownerIdPhotoPreview",
+        "ownerSignatureDataUrl",
+        "balanceGoud",
+        "totalSalesCount",
+        "totalSalesVolumeGoud",
+        "totalPaidOutGoud",
+        "status",
+        "openedByAgentName",
+        "openedByAgentCode",
+        "openedByAgentBranch",
+        "openedAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PartnerDirectoryEntry": {
+      "title": "PartnerDirectoryEntry",
+      "description": "Zero-PII operational record for Partner Business POS cashier checkout and payable balance tracking.",
+      "type": "object",
+      "properties": {
+        "partnerCode": { "type": "string", "pattern": "^PAT-[0-9]{4}-[0-9]{3,}$", "maxLength": 30 },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessType": { "type": "string", "enum": ["Boutik Manje", "Makèt", "Famasi", "Restoran", "Lòt"] },
+        "ownerDisplayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "addressZone": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "status": { "type": "string", "enum": ["Aktif", "Sispann"] },
+        "balanceGoud": { "type": "number" },
+        "totalSalesCount": { "type": "integer" },
+        "totalSalesVolumeGoud": { "type": "number" },
+        "totalPaidOutGoud": { "type": "number" },
+        "lastPaidOutAmount": { "type": "number" },
+        "lastPaidOutAtLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "partnerCode",
+        "businessName",
+        "businessType",
+        "ownerDisplayName",
+        "addressZone",
+        "status",
+        "balanceGoud",
+        "totalSalesCount",
+        "totalSalesVolumeGoud",
+        "totalPaidOutGoud",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClientIdArchiveEntry": {
+      "title": "ClientIdArchiveEntry",
+      "description": "Permanent Administration archive of uploaded client and merchant ID documents (CIN, Driver License, Passport) and verification selfies.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 24 },
+        "userEmail": { "type": "string", "maxLength": 120 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "idType": { "type": "string", "enum": ["CIN", "Lisans Kondwi", "Paspò"] },
+        "idNumber": { "type": "string", "maxLength": 60 },
+        "idExpiryDate": { "type": "string", "maxLength": 20 },
+        "idVerificationStatus": {
+          "type": "string",
+          "enum": ["Bon", "Espire", "Pa Klè", "Pa Valid", "Pa Koresponn", "Tann Verifikasyon"]
+        },
+        "idVerificationNote": { "type": "string", "maxLength": 400 },
+        "idPhotoPreview": { "type": "string", "maxLength": 350000 },
+        "selfiePhotoPreview": { "type": "string", "maxLength": 350000 },
+        "faceVerified": { "type": "boolean" },
+        "faceMatchSummary": { "type": "string", "maxLength": 300 },
+        "sourceModule": {
+          "type": "string",
+          "enum": ["Demann Prè", "Ide Biznis", "Gichè Biwo", "Kanè Pèsonalize", "Patnè Biznis", "Kontra Ajan", "Sòl Fòtres"]
+        },
+        "sourceRecordId": { "type": "string", "maxLength": 128 },
+        "submittedByEmail": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "fullName",
+        "phone",
+        "idType",
+        "idNumber",
+        "idPhotoPreview",
+        "sourceModule",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChristmasBannerConfig": {
+      "title": "ChristmasBannerConfig",
+      "description": "Zero-PII global toggle controlling visibility of the December 2026 Christmas & Year-End banner on the home page.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "updatedAt"]
+    },
+    "JenYoAnvanStats": {
+      "title": "JenYoAnvanStats",
+      "description": "Zero-PII global seat counter for the 20-seat JÈN YO ANVAN youth savings bonus program.",
+      "type": "object",
+      "properties": {
+        "registeredCount": { "type": "integer" },
+        "maxCapacity": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["registeredCount", "maxCapacity", "updatedAt"]
+    },
+    "JenYoAnvanEntry": {
+      "title": "JenYoAnvanEntry",
+      "description": "Youth enrolled in JÈN YO ANVAN (deposit > 2,000 Goud in Ti Kanè Sabotay to receive 1,000 Goud bonus; 20 seats max).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "age": { "type": "integer" },
+        "whatsappPhone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "zone": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "kanneId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "kanneTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "kanneBalanceSnapshot": { "type": "number" },
+        "enrollmentSource": { "type": "string", "enum": ["Sit Entènèt", "Gichè Biwo", "Gichè Biwo (ajan2026)"] },
+        "enrolledByAgentName": { "type": "string", "maxLength": 100 },
+        "enrolledByAgentCode": { "type": "string", "maxLength": 40 },
+        "bonusStatus": { "type": "string", "enum": ["Ap rasanble", "Bonus Remèt"] },
+        "bonusMethod": { "type": "string", "enum": ["", "Kach nan Biwo", "Kat Debi Fòtres"] },
+        "bonusReceiptNumber": { "type": "string", "maxLength": 30 },
+        "bonusPaidAtLabel": { "type": "string", "maxLength": 60 },
+        "bonusPaidByAgentName": { "type": "string", "maxLength": 100 },
+        "bonusPaidByAgentCode": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "clientCode",
+        "fullName",
+        "age",
+        "whatsappPhone",
+        "phoneNormalized",
+        "zone",
+        "kanneId",
+        "kanneTitle",
+        "kanneBalanceSnapshot",
+        "enrollmentSource",
+        "bonusStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlacklistEntry": {
+      "title": "BlacklistEntry",
+      "description": "Blacklist (Lis Nwa) record blocking delinquent clients from submitting new loan requests until regularized at a Fòtres office.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "idNumber": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "idNumberNormalized": { "type": "string", "maxLength": 60 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "debtAmountGoud": { "type": "number" },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "source": { "type": "string", "enum": ["otomatik_reta", "manyel_ajan"] },
+        "status": { "type": "string", "enum": ["Aktif", "Regilarize"] },
+        "addedByName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "addedByCode": { "type": "string", "maxLength": 40 },
+        "resolvedAtLabel": { "type": "string", "maxLength": 60 },
+        "resolvedByName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "clientCode",
+        "fullName",
+        "idNumber",
+        "idNumberNormalized",
+        "phone",
+        "phoneNormalized",
+        "debtAmountGoud",
+        "reason",
+        "source",
+        "status",
+        "addedByName",
+        "addedByCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlacklistLookupEntry": {
+      "title": "BlacklistLookupEntry",
+      "description": "Zero-PII normalized lookup index by CIN/NIF or phone digits to enforce hard loan application blocks on blacklisted clients.",
+      "type": "object",
+      "properties": {
+        "lookupKey": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "entryId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["id", "phone"] },
+        "active": { "type": "boolean" },
+        "debtAmountGoud": { "type": "number" },
+        "reasonSummary": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "lookupKey",
+        "entryId",
+        "kind",
+        "active",
+        "debtAmountGoud",
+        "reasonSummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlacklistAppointment": {
+      "title": "BlacklistAppointment",
+      "description": "Office regularization appointment booked by a blacklisted client to meet an agent and repay or restructure their overdue loan.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "blacklistEntryId": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "dossierOrCin": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "appointmentDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 20 },
+        "appointmentTime": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "preferredBranch": { "type": "string", "enum": ["Biwo Delmas 24", "Biwo Solino"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Konfime", "Fini", "Anile"] },
+        "handledByAgentName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "blacklistEntryId",
+        "fullName",
+        "phone",
+        "phoneNormalized",
+        "dossierOrCin",
+        "appointmentDate",
+        "appointmentTime",
+        "preferredBranch",
+        "note",
+        "status",
+        "handledByAgentName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MarketBulletin": {
+      "title": "MarketBulletin",
+      "description": "Zero-PII daily exchange rate, top-selling market trends, and merchant advice bulletin published by Fòtres administration.",
+      "type": "object",
+      "properties": {
+        "usdBuyRate": { "type": "number" },
+        "usdSellRate": { "type": "number" },
+        "usdReferenceRate": { "type": "number" },
+        "rateNote": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "seasonLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "topSellingGoods": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 120 },
+          "maxItems": 8
+        },
+        "marketTrendsSummary": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "bossTipTitle": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "bossTipBody": { "type": "string", "minLength": 2, "maxLength": 800 },
+        "updatedByName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "updatedAtLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "usdBuyRate",
+        "usdSellRate",
+        "usdReferenceRate",
+        "rateNote",
+        "seasonLabel",
+        "topSellingGoods",
+        "marketTrendsSummary",
+        "bossTipTitle",
+        "bossTipBody",
+        "updatedByName",
+        "updatedAtLabel",
+        "updatedAt"
+      ]
+    },
+    "TestimonialsConfig": {
+      "title": "TestimonialsConfig",
+      "description": "Zero-PII curated client testimonials shown in Sa Ti Machann Nou Yo Di on the home page with admin visibility toggle.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "items": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "maxLength": 60 },
+              "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+              "zone": { "type": "string", "minLength": 2, "maxLength": 60 },
+              "businessType": { "type": "string", "minLength": 2, "maxLength": 100 },
+              "quote": { "type": "string", "minLength": 5, "maxLength": 500 },
+              "photoPreview": { "type": "string", "maxLength": 90000 }
+            },
+            "required": ["id", "name", "zone", "businessType", "quote"]
+          }
+        },
+        "updatedByName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "updatedAtLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "items", "updatedByName", "updatedAtLabel", "updatedAt"]
+    },
+    "RegisteredTransactionCodeRecord": {
+      "title": "RegisteredTransactionCodeRecord",
+      "description": "Zero-PII immutable uniqueness index preventing the same MonCash or Natcash transaction ID from being reused across registrations.",
+      "type": "object",
+      "properties": {
+        "txKey": { "type": "string", "pattern": "^TX_[A-Z0-9]{6,60}$", "maxLength": 120 },
+        "paymentMethod": { "type": "string", "enum": ["MonCash", "Natcash"] },
+        "maskedCode": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "ownerUserId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "lastApplicationId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["txKey", "paymentMethod", "maskedCode", "ownerUserId", "lastApplicationId", "createdAt"]
+    },
+    "OfficeReceiptArchiveEntry": {
+      "title": "OfficeReceiptArchiveEntry",
+      "description": "Permanent immutable Baz Achiv Biwo storing client MonCash and Natcash payment receipt photos, loan codes, transaction IDs, and payment timestamps for office agents.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "loanCode": { "type": "string", "maxLength": 60 },
+        "paymentMethod": { "type": "string", "enum": ["MonCash", "Natcash"] },
+        "transactionCode": { "type": "string", "maxLength": 80 },
+        "amountGoud": { "type": "number" },
+        "receiptPhotoPreview": { "type": "string", "maxLength": 350000 },
+        "sourceModule": {
+          "type": "string",
+          "enum": ["Demann Prè", "Ide Biznis", "Tournoi du Savoir", "Fidelite", "Ankèt Teren"]
+        },
+        "sourceRecordId": { "type": "string", "maxLength": 128 },
+        "paymentDateLabel": { "type": "string", "maxLength": 40 },
+        "paymentTimeLabel": { "type": "string", "maxLength": 40 },
+        "submittedByEmail": { "type": "string", "maxLength": 120 },
+        "housePhotoPreview": { "type": "string", "maxLength": 350000 },
+        "businessPhotoPreview": { "type": "string", "maxLength": 350000 },
+        "fieldAgentCode": { "type": "string", "maxLength": 40 },
+        "fieldAgentZone": { "type": "string", "maxLength": 60 },
+        "fieldHomeAddress": { "type": "string", "maxLength": 200 },
+        "fieldBusinessAddress": { "type": "string", "maxLength": 200 },
+        "fieldRecommendation": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "fullName",
+        "phone",
+        "loanCode",
+        "paymentMethod",
+        "transactionCode",
+        "amountGoud",
+        "receiptPhotoPreview",
+        "sourceModule",
+        "paymentDateLabel",
+        "paymentTimeLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameGiftClaim": {
+      "title": "GameGiftClaim",
+      "description": "Espas Jwèt Fòtres prize claim awaiting 24-hour Administration verification with unique gift code (KADO-XXXX).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "gameId": { "type": "string", "enum": ["wou_chans", "kat_grate", "bwat_kado", "defi_konesans"] },
+        "gameName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "sourceRegistrationId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "giftCode": { "type": "string", "pattern": "^KADO-[0-9]{4,6}$", "maxLength": 20 },
+        "rewardType": {
+          "type": "string",
+          "enum": [
+            "cash_10000",
+            "cash_5000",
+            "bonus_epay_1000",
+            "free_registration",
+            "interest_10pct_off",
+            "tourney_ticket"
+          ]
+        },
+        "rewardLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "cashValueGoud": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["⏳ Tann Verifikasyon 24h", "✅ Valide & Kado Voye", "❌ Rejte"]
+        },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "verifiedByAdmin": { "type": "string", "maxLength": 100 },
+        "verifiedAtLabel": { "type": "string", "maxLength": 60 },
+        "playedAtLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "clientCode",
+        "fullName",
+        "phone",
+        "gameId",
+        "gameName",
+        "sourceRegistrationId",
+        "giftCode",
+        "rewardType",
+        "rewardLabel",
+        "cashValueGoud",
+        "status",
+        "adminNote",
+        "verifiedByAdmin",
+        "playedAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RegisteredGamePlay": {
+      "title": "RegisteredGamePlay",
+      "description": "Immutable 1-game-per-validated-registration lock ensuring each 157.50G registration can play strictly 1 game in Espas Jwèt Fòtres.",
+      "type": "object",
+      "properties": {
+        "playKey": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "gameId": { "type": "string", "enum": ["wou_chans", "kat_grate", "bwat_kado", "defi_konesans"] },
+        "gameName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "sourceRegistrationId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "rewardType": {
+          "type": "string",
+          "enum": [
+            "cash_10000",
+            "cash_5000",
+            "bonus_epay_1000",
+            "free_registration",
+            "interest_10pct_off",
+            "tourney_ticket",
+            "good_luck"
+          ]
+        },
+        "rewardLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "giftCode": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "playKey",
+        "userId",
+        "gameId",
+        "gameName",
+        "sourceRegistrationId",
+        "rewardType",
+        "rewardLabel",
+        "giftCode",
+        "createdAt"
+      ]
+    },
+    "GameStats": {
+      "title": "GameStats",
+      "description": "Zero-PII aggregate caisse safety counter tracking total games played, total cash prizes committed, and 10,000G jackpot wins per 127-registration cycle.",
+      "type": "object",
+      "properties": {
+        "totalGamesPlayed": { "type": "integer" },
+        "totalCashCommittedGoud": { "type": "number" },
+        "cash10000WonCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalGamesPlayed", "totalCashCommittedGoud", "updatedAt"]
+    },
+    "SolMembership": {
+      "title": "SolMembership",
+      "description": "Sòl Fòtres (Gratis Pou Antre) 15-seat daily savings circle membership with 5% office fee, AI-verified ID and face photos, and guarantor details.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "planId": { "type": "string", "enum": ["sol_100", "sol_150", "sol_250", "sol_500", "sol_1000"] },
+        "groupNumber": { "type": "integer" },
+        "seatNumber": { "type": "integer" },
+        "dailyAmountGoud": { "type": "number" },
+        "netPayoutGoud": { "type": "number" },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "businessAddress": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "guarantorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "idType": { "type": "string", "enum": ["CIN", "Lisans Kondwi", "Paspò"] },
+        "idNumber": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "idPhotoPreview": { "type": "string", "maxLength": 350000 },
+        "facePhotoPreview": { "type": "string", "maxLength": 350000 },
+        "idVerificationStatus": {
+          "type": "string",
+          "enum": ["Bon", "Espire", "Pa Klè", "Pa Valid", "Pa Koresponn", "Tann Verifikasyon"]
+        },
+        "faceVerified": { "type": "boolean" },
+        "daysPaidCount": { "type": "integer" },
+        "totalPaidGoud": { "type": "number" },
+        "lastPaymentDateKey": { "type": "string", "maxLength": 20 },
+        "lastPaymentAtLabel": { "type": "string", "maxLength": 60 },
+        "enrolledByType": { "type": "string", "enum": ["Kliyan Sou Sit", "Ajan Biwo"] },
+        "enrolledByName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "enrolledByAgentCode": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Aktif", "Touche"] },
+        "joinedDateKey": { "type": "string", "maxLength": 20 },
+        "joinedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "planId",
+        "groupNumber",
+        "seatNumber",
+        "dailyAmountGoud",
+        "netPayoutGoud",
+        "userId",
+        "clientCode",
+        "fullName",
+        "phone",
+        "phoneNormalized",
+        "businessAddress",
+        "guarantorName",
+        "idType",
+        "idNumber",
+        "idPhotoPreview",
+        "facePhotoPreview",
+        "idVerificationStatus",
+        "faceVerified",
+        "daysPaidCount",
+        "totalPaidGoud",
+        "lastPaymentDateKey",
+        "lastPaymentAtLabel",
+        "enrolledByType",
+        "enrolledByName",
+        "status",
+        "joinedDateKey",
+        "joinedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SolSeatLock": {
+      "title": "SolSeatLock",
+      "description": "Zero-PII seat occupancy lock (1..15) for Sòl Fòtres plans so all users see available seats without exposing member PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "planId": { "type": "string", "enum": ["sol_100", "sol_150", "sol_250", "sol_500", "sol_1000"] },
+        "groupNumber": { "type": "integer" },
+        "seatNumber": { "type": "integer" },
+        "taken": { "type": "boolean" },
+        "daysPaidCount": { "type": "integer" },
+        "totalPaidGoud": { "type": "number" },
+        "lastPaymentDateKey": { "type": "string", "maxLength": 20 },
+        "lastPaymentAtLabel": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "planId", "groupNumber", "seatNumber", "taken", "updatedAt"]
+    },
+    "SolPayment": {
+      "title": "SolPayment",
+      "description": "Daily Sòl Fòtres payment ledger entry recorded by office agents.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "membershipId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "planId": { "type": "string", "enum": ["sol_100", "sol_150", "sol_250", "sol_500", "sol_1000"] },
+        "seatNumber": { "type": "integer" },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "amountGoud": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Biwo Delmas 24", "Biwo Solino", "MonCash", "Natcash"] },
+        "dateKey": { "type": "string", "maxLength": 20 },
+        "paidAtLabel": { "type": "string", "maxLength": 60 },
+        "recordedBy": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "recordedByCode": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "membershipId",
+        "planId",
+        "seatNumber",
+        "userId",
+        "fullName",
+        "phone",
+        "amountGoud",
+        "paymentMethod",
+        "dateKey",
+        "paidAtLabel",
+        "recordedBy",
+        "createdAt"
+      ]
+    },
+    "CloudBackupRecord": {
+      "title": "CloudBackupRecord",
+      "description": "Silent nightly and manual Admin-only cloud backup snapshot stored securely in Firestore without browser file downloads.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "dateKey": { "type": "string", "maxLength": 20 },
+        "dateLabel": { "type": "string", "maxLength": 60 },
+        "timeLabel": { "type": "string", "maxLength": 40 },
+        "trigger": { "type": "string", "enum": ["nightly_auto", "manual_admin"] },
+        "totalClients": { "type": "integer" },
+        "totalLoans": { "type": "integer" },
+        "totalPayments": { "type": "integer" },
+        "totalKanne": { "type": "integer" },
+        "totalSolMemberships": { "type": "integer" },
+        "totalSolPayments": { "type": "integer" },
+        "totalReceiptArchive": { "type": "integer" },
+        "summaryJson": { "type": "string", "maxLength": 45000 },
+        "createdByEmail": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "dateKey",
+        "dateLabel",
+        "timeLabel",
+        "trigger",
+        "totalClients",
+        "totalLoans",
+        "totalPayments",
+        "totalKanne",
+        "totalSolMemberships",
+        "totalSolPayments",
+        "totalReceiptArchive",
+        "summaryJson",
+        "createdByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuthorizedAgent": {
+      "title": "AuthorizedAgent",
+      "description": "Admin-registered authorized office agent & field investigator Gmail whitelist (personal fullName visible strictly inside Administration).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "emailNormalized": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "agentCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "zone": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["Kesye Biwo", "Anketè Teren", "Toulede"] },
+        "phone": { "type": "string", "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "active": { "type": "boolean" },
+        "addedByEmail": { "type": "string", "maxLength": 140 },
+        "createdAtLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "email",
+        "emailNormalized",
+        "agentCode",
+        "zone",
+        "role",
+        "active",
+        "addedByEmail",
+        "createdAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JackpotCycleEntry": {
+      "title": "JackpotCycleEntry",
+      "description": "Validated client transaction contributing to the active Fòtres 3-level Jackpot cycle.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "cycleNumber": { "type": "integer" },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "amountGoud": { "type": "number" },
+        "sourceService": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "cycleNumber", "userId", "clientCode", "fullName", "phone", "amountGoud", "sourceService", "createdAt"]
+    },
+    "JackpotWinnerRecord": {
+      "title": "JackpotWinnerRecord",
+      "description": "Drawn winner for the 3-level Jackpot Fòtres (MAX 10,000G, SILVER 5,000G, BRONZE 2,000G) awaiting Administration payout validation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "cycleNumber": { "type": "integer" },
+        "tier": { "type": "string", "enum": ["MAX", "SILVER", "BRONZE"] },
+        "prizeGoud": { "type": "number" },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 24 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "sourceService": { "type": "string", "maxLength": 80 },
+        "payoutStatus": { "type": "string", "enum": ["Tann Pèman Biwo", "Peye"] },
+        "drawnAtLabel": { "type": "string", "maxLength": 60 },
+        "paidAtLabel": { "type": "string", "maxLength": 60 },
+        "paidByAdmin": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "cycleNumber",
+        "tier",
+        "prizeGoud",
+        "userId",
+        "clientCode",
+        "fullName",
+        "phone",
+        "sourceService",
+        "payoutStatus",
+        "drawnAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlockedAgentRecord": {
+      "title": "BlockedAgentRecord",
+      "description": "Deleted/blocked agent email & agent code registry managed strictly by Administration to prevent re-login until Admin explicitly reactivates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "emailNormalized": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "agentCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "zone": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["Kesye Biwo", "Anketè Teren", "Toulede"] },
+        "phone": { "type": "string", "maxLength": 30 },
+        "agentUid": { "type": "string", "maxLength": 128 },
+        "blockedByEmail": { "type": "string", "maxLength": 140 },
+        "blockedAtLabel": { "type": "string", "maxLength": 60 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "email",
+        "emailNormalized",
+        "agentCode",
+        "fullName",
+        "zone",
+        "role",
+        "blockedByEmail",
+        "blockedAtLabel",
+        "reason",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentPresenceRecord": {
+      "title": "AgentPresenceRecord",
+      "description": "Real-time workspace presence heartbeat for authorized office agents and field investigators.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "emailNormalized": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "agentCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "authorizedAgentDocId": { "type": "string", "maxLength": 128 },
+        "zone": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["Kesye Biwo", "Anketè Teren", "Toulede"] },
+        "online": { "type": "boolean" },
+        "connectedAtMs": { "type": "integer" },
+        "connectedAtLabel": { "type": "string", "maxLength": 60 },
+        "lastSeenMs": { "type": "integer" },
+        "lastSeenLabel": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "emailNormalized",
+        "agentCode",
+        "zone",
+        "role",
+        "online",
+        "lastSeenMs",
+        "lastSeenLabel",
+        "updatedAt"
+      ]
+    },
+    "OfficeDossierBackup": {
+      "title": "OfficeDossierBackup",
+      "description": "Cloud backup of physical office client dossiers (cashier loans/savings contracts and field investigator reports).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "dossierCategory": { "type": "string", "enum": ["kesye_biwo", "anket_teren"] },
+        "dossierNumber": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "cinOrNif": { "type": "string", "maxLength": 60 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "phoneNormalized": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 220 },
+        "serviceOrLoanType": { "type": "string", "maxLength": 120 },
+        "amountGoud": { "type": "number" },
+        "gpsLocation": { "type": "string", "maxLength": 100 },
+        "fieldEvaluationSummary": { "type": "string", "maxLength": 500 },
+        "documentPhotoUrl": { "type": "string", "maxLength": 260000 },
+        "extraPhoto2Url": { "type": "string", "maxLength": 260000 },
+        "extraPhoto3Url": { "type": "string", "maxLength": 260000 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "recordedByUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "recordedByCode": { "type": "string", "maxLength": 40 },
+        "recordedByRole": { "type": "string", "enum": ["Kesye Biwo", "Anketè Teren", "Toulede", "Admin"] },
+        "recordedByZone": { "type": "string", "maxLength": 80 },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "timeLabel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "dossierCategory",
+        "dossierNumber",
+        "fullName",
+        "cinOrNif",
+        "phone",
+        "address",
+        "serviceOrLoanType",
+        "amountGoud",
+        "documentPhotoUrl",
+        "notes",
+        "recordedByUid",
+        "recordedByCode",
+        "recordedByRole",
+        "recordedByZone",
+        "dateLabel",
+        "timeLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SolidarityGroup": {
+      "title": "SolidarityGroup",
+      "description": "100% transparent Sòl Rezo / Solidarity Group with invite security code, weekly cycle counter, guarantee fund, and 50G/day late fee policy.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "inviteCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "groupName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "leaderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "leaderUserId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "contributionAmountGoud": { "type": "number" },
+        "frequencyLabel": { "type": "string", "enum": ["Chak Semèn", "Chak 2 Semèn", "Chak Mwa"] },
+        "maxMembers": { "type": "integer" },
+        "memberCount": { "type": "integer" },
+        "currentWeek": { "type": "integer" },
+        "guaranteeFundGoud": { "type": "number" },
+        "lateFeePerDayGoud": { "type": "number" },
+        "memberUserIds": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["Aktif", "Konplete"] },
+        "createdAtLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "inviteCode",
+        "groupName",
+        "leaderName",
+        "leaderUserId",
+        "contributionAmountGoud",
+        "frequencyLabel",
+        "maxMembers",
+        "memberCount",
+        "currentWeek",
+        "guaranteeFundGoud",
+        "lateFeePerDayGoud",
+        "memberUserIds",
+        "status",
+        "createdAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SolidarityGroupCodeLookup": {
+      "title": "SolidarityGroupCodeLookup",
+      "description": "Invite security code lookup index (GRP-001, etc.) for joining a Solidarity Group.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "groupId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "groupName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "leaderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "contributionAmountGoud": { "type": "number" },
+        "maxMembers": { "type": "integer" },
+        "status": { "type": "string", "enum": ["Aktif", "Konplete"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "inviteCode",
+        "groupId",
+        "groupName",
+        "leaderName",
+        "contributionAmountGoud",
+        "maxMembers",
+        "status",
+        "updatedAt"
+      ]
+    },
+    "SolidarityGroupMember": {
+      "title": "SolidarityGroupMember",
+      "description": "Named Solidarity Group member ledger tracking weekly Peye/An Reta badge and payout order/receipt.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "groupId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "weeklyStatus": { "type": "string", "enum": ["Peye", "An Reta"] },
+        "lastPaidWeek": { "type": "integer" },
+        "lastPaidAtLabel": { "type": "string", "maxLength": 60 },
+        "lastContributionReceipt": { "type": "string", "maxLength": 40 },
+        "payoutStatus": { "type": "string", "enum": ["Poko Touche", "Deja Touche"] },
+        "payoutOrder": { "type": "integer" },
+        "expectedPayoutDate": { "type": "string", "maxLength": 60 },
+        "paidOutDate": { "type": "string", "maxLength": 60 },
+        "payoutAmountGoud": { "type": "number" },
+        "payoutReceiptNumber": { "type": "string", "maxLength": 40 },
+        "paidOutByAgentName": { "type": "string", "maxLength": 100 },
+        "paidOutByAgentCode": { "type": "string", "maxLength": 40 },
+        "joinedAtLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "groupId",
+        "userId",
+        "fullName",
+        "phone",
+        "weeklyStatus",
+        "lastPaidWeek",
+        "lastPaidAtLabel",
+        "lastContributionReceipt",
+        "payoutStatus",
+        "payoutOrder",
+        "expectedPayoutDate",
+        "paidOutDate",
+        "payoutAmountGoud",
+        "payoutReceiptNumber",
+        "paidOutByAgentName",
+        "paidOutByAgentCode",
+        "joinedAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoanTopUpRequest": {
+      "title": "LoanTopUpRequest",
+      "description": "Fast renewal loan supplement (Ralonj Kapital / Top-Up 5,000G–15,000G) unlocked at 75% on-time repayment; Admin-only approval, Cashier-only disbursement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "clientCode": { "type": "string", "maxLength": 24 },
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "clientPhone": { "type": "string", "maxLength": 30 },
+        "loanApplicationId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "loanReferenceCode": { "type": "string", "maxLength": 60 },
+        "originalLoanAmountGoud": { "type": "number" },
+        "originalTotalRepaymentGoud": { "type": "number" },
+        "paidAmountAtRequestGoud": { "type": "number" },
+        "paidPercentAtRequest": { "type": "number" },
+        "requestedAmountGoud": { "type": "number" },
+        "topUpTotalRepaymentGoud": { "type": "number" },
+        "preferredBranch": { "type": "string", "enum": ["Biwo Delmas 24", "Biwo Solino"] },
+        "clientNote": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Ankou", "Apwouve", "Remèt", "Rejte"] },
+        "disbursementBranch": { "type": "string", "enum": ["", "Biwo Delmas 24", "Biwo Solino"] },
+        "disbursementDate": { "type": "string", "maxLength": 20 },
+        "disbursementTime": { "type": "string", "maxLength": 20 },
+        "adminNote": { "type": "string", "maxLength": 300 },
+        "approvedBy": { "type": "string", "maxLength": 100 },
+        "approvedAtLabel": { "type": "string", "maxLength": 60 },
+        "handedOutByAgentCode": { "type": "string", "maxLength": 40 },
+        "handedOutAtLabel": { "type": "string", "maxLength": 60 },
+        "receiptNumber": { "type": "string", "maxLength": 30 },
+        "createdAtLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "clientCode",
+        "clientName",
+        "clientPhone",
+        "loanApplicationId",
+        "loanReferenceCode",
+        "originalLoanAmountGoud",
+        "originalTotalRepaymentGoud",
+        "paidAmountAtRequestGoud",
+        "paidPercentAtRequest",
+        "requestedAmountGoud",
+        "topUpTotalRepaymentGoud",
+        "preferredBranch",
+        "clientNote",
+        "status",
+        "disbursementBranch",
+        "disbursementDate",
+        "disbursementTime",
+        "adminNote",
+        "approvedBy",
+        "approvedAtLabel",
+        "handedOutByAgentCode",
+        "handedOutAtLabel",
+        "receiptNumber",
+        "createdAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private client profiles and digital wallet balances, readable only by owner, office agent, or admin."
+    },
+    "/loanApplications/{appId}": {
+      "schema": { "$ref": "#/entities/LoanApplication" },
+      "description": "Business loan and business idea applications submitted by verified clients or office agents."
+    },
+    "/tournamentRegistrations/{regId}": {
+      "schema": { "$ref": "#/entities/TournamentRegistration" },
+      "description": "Tournoi du Savoir participant registrations and ticket codes."
+    },
+    "/publicMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/TournamentStats" },
+      "description": "Public tournament seat count, JÈN YO ANVAN 20-seat counter, atomic 3-caisses counters, partner sequence counter, Christmas banner visibility toggle, daily MarketBulletin (marketBulletin), curated client testimonials (testimonials), and Espas Jwèt caisse guard (gameStats) without PII."
+    },
+    "/groupPosts/{postId}": {
+      "schema": { "$ref": "#/entities/GroupPost" },
+      "description": "Official Fòtres announcements and sponsored client business promotions."
+    },
+    "/disciplineMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/DisciplineMessage" },
+      "description": "Discipline notifications and late payment reminders from agents to specific clients."
+    },
+    "/loanPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/LoanPayment" },
+      "description": "Official ledger of loan payments, 157.50G registration fees, 2% insurance solidarity contributions, and 500G tournament fees."
+    },
+    "/auditReceipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/AuditReceipt" },
+      "description": "Archived 8-hour administrative shift receipts."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authoritative admin registry."
+    },
+    "/insuranceClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/InsuranceClaim" },
+      "description": "Merchant solidarity insurance claims, field investigation records, loan pauses, and office payout codes."
+    },
+    "/loyaltyProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/LoyaltyProfile" },
+      "description": "Fòtres Fidelite client point lockers and public leaderboard (30-point target for 5,000 Goud prize)."
+    },
+    "/loyaltyOperations/{opId}": {
+      "schema": { "$ref": "#/entities/LoyaltyOperation" },
+      "description": "Agent-verified payment queue governing loyalty points attribution."
+    },
+    "/blockedSavings/{resId}": {
+      "schema": { "$ref": "#/entities/BlockedSavingsReservation" },
+      "description": "In-office 1-12 month blocked savings reservations (10% annual interest, 100% office deposit/withdrawal)."
+    },
+    "/registeredIds/{idKey}": {
+      "schema": { "$ref": "#/entities/RegisteredIdRecord" },
+      "description": "Zero-PII duplicate prevention index for CIN, driver licenses, and passports."
+    },
+    "/registeredPhones/{phoneKey}": {
+      "schema": { "$ref": "#/entities/RegisteredPhoneRecord" },
+      "description": "Zero-PII duplicate prevention index for client phone numbers."
+    },
+    "/registeredTransactionCodes/{txKey}": {
+      "schema": { "$ref": "#/entities/RegisteredTransactionCodeRecord" },
+      "description": "Zero-PII immutable index ensuring MonCash and Natcash transaction IDs cannot be reused twice."
+    },
+    "/agentContracts/{agentUid}": {
+      "schema": { "$ref": "#/entities/AgentContract" },
+      "description": "Signed office agent contracts granting Guichet Agent Bureau access after AI ID-vs-selfie verification."
+    },
+    "/kanneSabotay/{kanneId}": {
+      "schema": { "$ref": "#/entities/KanneSabotay" },
+      "description": "Digital customizable Ti Kanè Sabotay ledgers synchronized in real time between bureau agents and clients."
+    },
+    "/digitalReceipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/DigitalReceipt" },
+      "description": "Official Fòtres digital receipts (#RES-XXXX) for WhatsApp sharing."
+    },
+    "/debitCards/{cardId}": {
+      "schema": { "$ref": "#/entities/DebitCardRecord" },
+      "description": "Virtual Fòtres Debit Cards with QR code, 500G activation deposit check, and SHA-256 4-digit PIN hash."
+    },
+    "/debitTransactions/{txnId}": {
+      "schema": { "$ref": "#/entities/DebitCardTransaction" },
+      "description": "Official Fòtres Debit Card withdrawals and partner shop payments (#TXN-XXXX)."
+    },
+    "/debitCardTerminals/{cardNumberNormalized}": {
+      "schema": { "$ref": "#/entities/DebitCardTerminalIndex" },
+      "description": "Zero-PII POS lookup index for Fòtres Debit Card QR checkout at Partner Business counters."
+    },
+    "/partnerBusinesses/{partnerCode}": {
+      "schema": { "$ref": "#/entities/PartnerBusiness" },
+      "description": "Full Partner Business registration dossiers opened by office agents (PII isolated to office agents and admin)."
+    },
+    "/partnerDirectory/{partnerCode}": {
+      "schema": { "$ref": "#/entities/PartnerDirectoryEntry" },
+      "description": "Zero-PII Partner Business merchant POS directory and real-time payable balance."
+    },
+    "/adminIdArchive/{archiveId}": {
+      "schema": { "$ref": "#/entities/ClientIdArchiveEntry" },
+      "description": "Permanent Administration archive preserving client and merchant CIN, Driver License, and Passport photos."
+    },
+    "/officeExpenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/OfficeExpense" },
+      "description": "Real office operating expenses deducted dynamically from 8-hour shift caisse totals."
+    },
+    "/jenYoAnvan/{entryId}": {
+      "schema": { "$ref": "#/entities/JenYoAnvanEntry" },
+      "description": "JÈN YO ANVAN youth savings bonus registrations (max 20 seats) synced between home portal, Guichet Agent, and Admin."
+    },
+    "/blacklistEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/BlacklistEntry" },
+      "description": "Official Lis Nwa (Blacklist) records managed automatically for severe delinquency and manually by office agents/admin."
+    },
+    "/blacklistLookup/{lookupKey}": {
+      "schema": { "$ref": "#/entities/BlacklistLookupEntry" },
+      "description": "Zero-PII normalized lookup keys (ID_<normId> and PHONE_<normPhone>) for immediate loan eligibility blocking."
+    },
+    "/blacklistAppointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/BlacklistAppointment" },
+      "description": "Regularization appointments booked by blacklisted clients to meet an office agent and settle their debt."
+    },
+    "/officeReceiptArchive/{archiveId}": {
+      "schema": { "$ref": "#/entities/OfficeReceiptArchiveEntry" },
+      "description": "Baz Achiv Biwo retaining MonCash and Natcash client payment receipt photos and transaction metadata for office agents and administration (admin-only delete)."
+    },
+    "/gameGiftClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/GameGiftClaim" },
+      "description": "Espas Jwèt Fòtres gift claims (KADO-XXXX) requiring 24-hour Admin verification (Valide & Voye Kado / Rejte)."
+    },
+    "/registeredGamePlays/{playKey}": {
+      "schema": { "$ref": "#/entities/RegisteredGamePlay" },
+      "description": "Immutable 1-play-per-validated-registration lock guaranteeing clients can play only 1 game per validated 157.50G registration."
+    },
+    "/solMemberships/{membershipId}": {
+      "schema": { "$ref": "#/entities/SolMembership" },
+      "description": "Sòl Fòtres (Gratis Pou Antre) 15-seat memberships readable by owner, office agents, and Admin; only Admin can delete defaulters."
+    },
+    "/solSeatLocks/{seatId}": {
+      "schema": { "$ref": "#/entities/SolSeatLock" },
+      "description": "Zero-PII public seat availability locks for Sòl Fòtres plans (1..15)."
+    },
+    "/solPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/SolPayment" },
+      "description": "Daily Sòl Fòtres payments recorded by office agents and readable by owner, office agents, and Admin."
+    },
+    "/cloudBackups/{backupId}": {
+      "schema": { "$ref": "#/entities/CloudBackupRecord" },
+      "description": "Admin-only silent nightly and manual cloud backup snapshots stored inside Firestore."
+    },
+    "/authorizedAgents/{agentId}": {
+      "schema": { "$ref": "#/entities/AuthorizedAgent" },
+      "description": "Authorized office agents and field investigators whitelist managed strictly by Administration."
+    },
+    "/blockedAgents/{blockId}": {
+      "schema": { "$ref": "#/entities/BlockedAgentRecord" },
+      "description": "Suppressed and blocked agents managed strictly by Administration to prevent re-login until explicitly reactivated."
+    },
+    "/jackpotCycleEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/JackpotCycleEntry" },
+      "description": "Validated client payment contributions entering the live Jackpot Fòtres cycle."
+    },
+    "/jackpotWinners/{winnerId}": {
+      "schema": { "$ref": "#/entities/JackpotWinnerRecord" },
+      "description": "Drawn 3-level Jackpot winners awaiting Administration payout confirmation."
+    },
+    "/agentPresence/{agentUid}": {
+      "schema": { "$ref": "#/entities/AgentPresenceRecord" },
+      "description": "Real-time online presence heartbeat for agents currently connected to Gichè Ajan."
+    },
+    "/officeDossierBackups/{dossierId}": {
+      "schema": { "$ref": "#/entities/OfficeDossierBackup" },
+      "description": "Role-segregated cloud backups of physical client dossiers for Cashier Bureau and Field Investigators."
+    },
+    "/solidarityGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/SolidarityGroup" },
+      "description": "100% transparent Sòl Rezo / Solidarity Groups with named members, weekly cycle status, and office-only payment rule."
+    },
+    "/solidarityGroups/{groupId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/SolidarityGroupMember" },
+      "description": "Named Solidarity Group members tracking weekly Peye/An Reta status, expected payout date, and official office payout receipt."
+    },
+    "/solidarityGroupCodes/{inviteCode}": {
+      "schema": { "$ref": "#/entities/SolidarityGroupCodeLookup" },
+      "description": "Invite security code lookup index (GRP-001, etc.) for joining a Solidarity Group."
+    },
+    "/loanTopUpRequests/{topUpId}": {
+      "schema": { "$ref": "#/entities/LoanTopUpRequest" },
+      "description": "Loan Top-Up requests (Ralonj Kapital 5,000G-15,000G) unlocked at 75% on-time repayment; Admin-only approval and Cashier-only disbursement."
+    }
+  }
+}

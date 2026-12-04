@@ -1,0 +1,6 @@
+{
+  "name": "Fòtres Mikro Kredi",
+  "description": "Enstitisyon Mikwokredi Ofisyèl nan Delmas 24, Delmas 30 ak Solino — Prè Biznis 30% Fiks, Ide Biznis, Tournoi du Savoir, ak Asistan IA Kreyòl 24/7.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

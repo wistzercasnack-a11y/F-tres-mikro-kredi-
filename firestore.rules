@@ -1,0 +1,3357 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection health check document (read-only single doc, no PII)
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Pillar 3: Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'casnackwistzer7@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isVerifiedOfficeAgent() {
+      return isVerifiedUser() && (
+        isAdmin() || exists(/databases/$(database)/documents/agentContracts/$(request.auth.uid))
+      );
+    }
+
+    function hasAgentRole(roles) {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/agentContracts/$(request.auth.uid))
+        && get(/databases/$(database)/documents/agentContracts/$(request.auth.uid)).data.get('role', 'Toulede') in roles;
+    }
+
+    function isCashierOrAdmin() {
+      return isAdmin() || hasAgentRole(['Kesye Biwo', 'Toulede']);
+    }
+
+    function isFieldInvestigatorOrAdmin() {
+      return isAdmin() || hasAgentRole(['Anketè Teren', 'Toulede']);
+    }
+
+    // --- Pillar 2: Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'phone', 'zone',
+          'walletBalance', 'totalLoanDisbursed', 'totalPaymentsMade',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'clientCode', 'displayName', 'email', 'phone', 'phoneNormalized', 'zone',
+          'clientStatus', 'walletBalance', 'totalLoanDisbursed', 'totalPaymentsMade',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId
+        && (!('clientCode' in data) || (data.clientCode is string && data.clientCode.size() >= 6 && data.clientCode.size() <= 20 && data.clientCode.matches('^FMK-[A-Z0-9]+$')))
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.phone is string && data.phone.size() <= 30
+        && (!('phoneNormalized' in data) || (data.phoneNormalized is string && data.phoneNormalized.size() <= 20))
+        && data.zone is string && data.zone.size() <= 60
+        && (!('clientStatus' in data) || data.clientStatus in ['🟢 Fidèl', '🟢 A Jou', '🟡 Reta', '🔴 Reta', '🔴 Lis Nwa'])
+        && data.walletBalance is number && data.walletBalance >= 0
+        && data.totalLoanDisbursed is number && data.totalLoanDisbursed >= 0
+        && data.totalPaymentsMade is number && data.totalPaymentsMade >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLoanApplication(data, appId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userEmail', 'type', 'fullName', 'phone', 'zone',
+          'businessType', 'address', 'monthlyRevenue', 'projectDetails',
+          'presentationMethod', 'idType', 'idNumber', 'idPhotoPreview',
+          'amount', 'months', 'monthlyPayment', 'totalRepayment',
+          'paymentMethod', 'transactionCode', 'receiptPhotoPreview',
+          'acceptedTerms', 'acceptedDiscipline', 'status', 'adminNote',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'clientCode', 'userEmail', 'type', 'fullName', 'phone', 'phoneNormalized', 'zone',
+          'businessType', 'address', 'monthlyRevenue', 'projectDetails',
+          'presentationMethod', 'idType', 'idNumber', 'idExpiryDate',
+          'idVerificationStatus', 'idVerificationNote', 'idPhotoPreview',
+          'selfiePhotoPreview', 'faceVerified', 'faceMatchSummary',
+          'clientSignatureDataUrl', 'guarantorName', 'guarantorPhone', 'guarantorSignatureDataUrl',
+          'createdByAgentName', 'createdByAgentCode', 'officeReceiptNumber',
+          'amount', 'months', 'monthlyPayment', 'totalRepayment',
+          'paymentMethod', 'transactionCode', 'receiptPhotoPreview',
+          'acceptedTerms', 'acceptedDiscipline', 'status', 'workflowStage', 'testDeadlineMs',
+          'testFailedAtMs', 'testEvaluatedBy', 'testUnlockedAtMs', 'testScore',
+          'testTotalQuestions', 'testCheated', 'testTakenAtMs',
+          'fieldSupervisionStatus', 'fieldSupervisorName', 'fieldSupervisionNote', 'fieldSupervisionAtLabel',
+          'fieldHomeAddress', 'fieldResidenceDuration', 'fieldHousingStatus', 'fieldHousePhotoUrl',
+          'fieldBusinessLocationType', 'fieldBusinessAddress', 'fieldBusinessPhotoUrl',
+          'fieldClientPresencePhotoUrl', 'fieldGpsCoords', 'fieldGpsTimestampLabel',
+          'fieldDossierNumber', 'fieldClientConfirmedName', 'fieldBusinessDuration',
+          'fieldInventoryValueGoud', 'fieldRepaymentCapacity',
+          'fieldNeighbor1Name', 'fieldNeighbor1Opinion', 'fieldNeighbor2Name', 'fieldNeighbor2Opinion',
+          'fieldGuarantorName', 'fieldGuarantorPhone', 'fieldGuarantorAddress', 'fieldGuarantorRelation',
+          'fieldRecommendation', 'fieldAgentCode', 'fieldAgentZone',
+          'disbursementDate', 'disbursementTime', 'disbursementBranch',
+          'adminApprovedBy', 'adminApprovalAtLabel', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.id == appId
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && (!('clientCode' in data) || (data.clientCode is string && data.clientCode.size() <= 20))
+        && data.userEmail is string && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.phone is string && data.zone is string && data.businessType is string && data.address is string
+        && data.type in ['business_loan', 'business_idea']
+        && data.monthlyRevenue is number && data.monthlyRevenue >= 0
+        && data.idType in ['CIN', 'Lisans Kondwi', 'Paspò']
+        && data.idNumber is string && data.idPhotoPreview is string && data.idPhotoPreview.size() <= 350000
+        && (!('selfiePhotoPreview' in data) || (data.selfiePhotoPreview is string && data.selfiePhotoPreview.size() <= 350000))
+        && (!('clientSignatureDataUrl' in data) || (data.clientSignatureDataUrl is string && data.clientSignatureDataUrl.size() <= 200000))
+        && (!('guarantorSignatureDataUrl' in data) || (data.guarantorSignatureDataUrl is string && data.guarantorSignatureDataUrl.size() <= 200000))
+        && (!('fieldHousePhotoUrl' in data) || (data.fieldHousePhotoUrl is string && data.fieldHousePhotoUrl.size() <= 350000))
+        && (!('fieldBusinessPhotoUrl' in data) || (data.fieldBusinessPhotoUrl is string && data.fieldBusinessPhotoUrl.size() <= 350000))
+        && (!('fieldClientPresencePhotoUrl' in data) || (data.fieldClientPresencePhotoUrl is string && data.fieldClientPresencePhotoUrl.size() <= 350000))
+        && (!('fieldGpsCoords' in data) || (data.fieldGpsCoords is string && data.fieldGpsCoords.size() <= 100))
+        && (!('fieldGpsTimestampLabel' in data) || (data.fieldGpsTimestampLabel is string && data.fieldGpsTimestampLabel.size() <= 80))
+        && (!('fieldDossierNumber' in data) || (data.fieldDossierNumber is string && data.fieldDossierNumber.size() <= 60))
+        && (!('fieldClientConfirmedName' in data) || (data.fieldClientConfirmedName is string && data.fieldClientConfirmedName.size() <= 100))
+        && (!('fieldBusinessDuration' in data) || (data.fieldBusinessDuration is string && data.fieldBusinessDuration.size() <= 80))
+        && (!('fieldInventoryValueGoud' in data) || (data.fieldInventoryValueGoud is number && data.fieldInventoryValueGoud >= 0))
+        && (!('fieldRepaymentCapacity' in data) || (data.fieldRepaymentCapacity is string && data.fieldRepaymentCapacity.size() <= 160))
+        && (!('fieldNeighbor1Name' in data) || (data.fieldNeighbor1Name is string && data.fieldNeighbor1Name.size() <= 100))
+        && (!('fieldNeighbor1Opinion' in data) || (data.fieldNeighbor1Opinion is string && data.fieldNeighbor1Opinion.size() <= 300))
+        && (!('fieldNeighbor2Name' in data) || (data.fieldNeighbor2Name is string && data.fieldNeighbor2Name.size() <= 100))
+        && (!('fieldNeighbor2Opinion' in data) || (data.fieldNeighbor2Opinion is string && data.fieldNeighbor2Opinion.size() <= 300))
+        && (!('fieldGuarantorName' in data) || (data.fieldGuarantorName is string && data.fieldGuarantorName.size() <= 100))
+        && (!('fieldGuarantorPhone' in data) || (data.fieldGuarantorPhone is string && data.fieldGuarantorPhone.size() <= 30))
+        && (!('fieldGuarantorAddress' in data) || (data.fieldGuarantorAddress is string && data.fieldGuarantorAddress.size() <= 200))
+        && (!('fieldGuarantorRelation' in data) || (data.fieldGuarantorRelation is string && data.fieldGuarantorRelation.size() <= 80))
+        && (!('fieldHousingStatus' in data) || data.fieldHousingStatus in ['Mèt Kay la (Pwopriyetè)', 'Lwe (Lokasyon)', 'Se Mèt Kay la (Pwopriyetè)', 'Se Lwe li Lwe l (Lokasyon)'])
+        && (!('fieldBusinessLocationType' in data) || data.fieldBusinessLocationType in ['Lokal / Plas Fiks', 'Pa gen Lokal Fiks (Machann nan lari / Mache)', 'Li gen yon Lokal / Plas Fiks', 'Li pa gen Lokal Fiks (Machann nan lari / Mache)'])
+        && (!('fieldRecommendation' in data) || data.fieldRecommendation in ['Rekòmande pou Prè', 'Refize / Sispèk', 'Pa Rekòmande (Risk Wo)'])
+        && (!('fieldSupervisionStatus' in data) || data.fieldSupervisionStatus in ['Ankou', 'Valide'])
+        && data.amount is number && data.amount >= 1000 && data.amount <= 50000000
+        && data.months is int && data.months >= 1 && data.months <= 12
+        && data.monthlyPayment is number && data.monthlyPayment > 0
+        && data.totalRepayment is number && data.totalRepayment > 0
+        && data.paymentMethod in ['MonCash', 'Natcash']
+        && data.transactionCode is string && data.transactionCode.size() >= 2 && data.transactionCode.size() <= 80
+        && data.receiptPhotoPreview is string && data.receiptPhotoPreview.size() <= 350000
+        && data.acceptedTerms == true && data.acceptedDiscipline == true
+        && data.status in ['Ankou', 'Apwouve', 'Pa Kalifye', '🎉 Kalifye pou Prè', '⏳ Pa Pase Tès la (Bloke 15 Jou)']
+        && (!('workflowStage' in data) || data.workflowStage in ['tann_tes_evalyasyon', 'echwe_tes_bloke', 'anile_48h_ekspire', 'sipevizyon_ankete_teren', 'verifikasyon_administrasyon', 'pre_apwouve_pou_retire', 'rejet_final'])
+        && (!('disbursementBranch' in data) || data.disbursementBranch in ['', 'Biwo Delmas 24', 'Biwo Solino'])
+        && data.adminNote is string && data.adminNote.size() <= 500
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidTournamentRegistration(data, regId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'ticketCode', 'lastName', 'firstName', 'age',
+          'birthDate', 'grade', 'address', 'phone', 'paymentMethod',
+          'transactionCode', 'receiptPhotoPreview', 'feeAmount', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'ticketCode', 'lastName', 'firstName', 'age',
+          'birthDate', 'grade', 'address', 'phone', 'paymentMethod',
+          'transactionCode', 'receiptPhotoPreview', 'feeAmount', 'status',
+          'verifyingAgentName', 'dataValidated', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == regId
+        && data.userId is string && isValidId(data.userId)
+        && data.ticketCode is string && (
+          data.ticketCode == ''
+          || (data.ticketCode.size() >= 9 && data.ticketCode.size() <= 30 && data.ticketCode.matches('^TDS-2026-[A-Z0-9]+$'))
+        )
+        && data.lastName is string && data.lastName.size() >= 1 && data.lastName.size() <= 80
+        && data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 80
+        && data.age is int && data.age >= 12 && data.age <= 20
+        && data.birthDate is string && data.birthDate.size() >= 4 && data.birthDate.size() <= 30
+        && data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 60
+        && data.address is string && data.address.size() >= 2 && data.address.size() <= 200
+        && data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 30
+        && data.paymentMethod in ['MonCash', 'Natcash']
+        && data.transactionCode is string && data.transactionCode.size() <= 80
+        && data.receiptPhotoPreview is string && data.receiptPhotoPreview.size() <= 350000
+        && data.feeAmount is number && data.feeAmount == 500
+        && data.status in ['Ankou', 'Apwouve', 'Pa Kalifye']
+        && (!('verifyingAgentName' in data) || (data.verifyingAgentName is string && data.verifyingAgentName.size() <= 100))
+        && (!('dataValidated' in data) || data.dataValidated is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTournamentStats(data) {
+      return data.keys().hasAll(['registeredCount', 'maxCapacity', 'updatedAt'])
+        && data.keys().hasOnly(['registeredCount', 'maxCapacity', 'updatedAt'])
+        && data.registeredCount is int && data.registeredCount >= 0 && data.registeredCount <= 400
+        && data.maxCapacity is int && data.maxCapacity == 400
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChristmasBannerSettings(data) {
+      return data.keys().hasAll(['enabled', 'updatedAt'])
+        && data.keys().hasOnly(['enabled', 'updatedAt'])
+        && data.enabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMarketBulletin(data) {
+      return data.keys().hasAll([
+          'usdBuyRate', 'usdSellRate', 'usdReferenceRate', 'rateNote',
+          'seasonLabel', 'topSellingGoods', 'marketTrendsSummary',
+          'bossTipTitle', 'bossTipBody', 'updatedByName', 'updatedAtLabel', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'usdBuyRate', 'usdSellRate', 'usdReferenceRate', 'rateNote',
+          'seasonLabel', 'topSellingGoods', 'marketTrendsSummary',
+          'bossTipTitle', 'bossTipBody', 'updatedByName', 'updatedAtLabel', 'updatedAt'
+        ])
+        && data.usdBuyRate is number && data.usdBuyRate > 0 && data.usdBuyRate <= 5000
+        && data.usdSellRate is number && data.usdSellRate > 0 && data.usdSellRate <= 5000
+        && data.usdReferenceRate is number && data.usdReferenceRate > 0 && data.usdReferenceRate <= 5000
+        && data.rateNote is string && data.rateNote.size() >= 2 && data.rateNote.size() <= 400
+        && data.seasonLabel is string && data.seasonLabel.size() >= 2 && data.seasonLabel.size() <= 120
+        && data.topSellingGoods is list && data.topSellingGoods.size() >= 1 && data.topSellingGoods.size() <= 8
+        && data.marketTrendsSummary is string && data.marketTrendsSummary.size() >= 2 && data.marketTrendsSummary.size() <= 600
+        && data.bossTipTitle is string && data.bossTipTitle.size() >= 2 && data.bossTipTitle.size() <= 160
+        && data.bossTipBody is string && data.bossTipBody.size() >= 2 && data.bossTipBody.size() <= 800
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 100
+        && data.updatedAtLabel is string && data.updatedAtLabel.size() >= 2 && data.updatedAtLabel.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonialsConfig(data) {
+      return data.keys().hasAll(['enabled', 'items', 'updatedByName', 'updatedAtLabel', 'updatedAt'])
+        && data.keys().hasOnly(['enabled', 'items', 'updatedByName', 'updatedAtLabel', 'updatedAt'])
+        && data.enabled is bool
+        && data.items is list && data.items.size() >= 0 && data.items.size() <= 6
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 100
+        && data.updatedAtLabel is string && data.updatedAtLabel.size() >= 2 && data.updatedAtLabel.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJenYoAnvanStats(data) {
+      return data.keys().hasAll(['registeredCount', 'maxCapacity', 'updatedAt'])
+        && data.keys().hasOnly(['registeredCount', 'maxCapacity', 'updatedAt'])
+        && data.registeredCount is int && data.registeredCount >= 0 && data.registeredCount <= 20
+        && data.maxCapacity is int && data.maxCapacity == 20
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCaissesCounters(data) {
+      return data.keys().hasAll([
+          'caissePreTotalGoud', 'caisseAsiransTotalGoud', 'caisseEpayTournoiTotalGoud',
+          'totalClientsCount', 'loanRegistrationsCount', 'approvedLoansCount',
+          'totalDisbursedGoud', 'totalRepaymentsGoud', 'blockedSavingsCount',
+          'blockedSavingsAmountGoud', 'insuranceClaimsCount', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'caissePreTotalGoud', 'caisseAsiransTotalGoud', 'caisseEpayTournoiTotalGoud',
+          'totalClientsCount', 'loanRegistrationsCount', 'approvedLoansCount',
+          'totalDisbursedGoud', 'totalRepaymentsGoud', 'blockedSavingsCount',
+          'blockedSavingsAmountGoud', 'insuranceClaimsCount', 'updatedAt'
+        ])
+        && data.caissePreTotalGoud is number && data.caissePreTotalGoud >= 0
+        && data.caisseAsiransTotalGoud is number && data.caisseAsiransTotalGoud >= 0
+        && data.caisseEpayTournoiTotalGoud is number && data.caisseEpayTournoiTotalGoud >= 0
+        && data.totalClientsCount is int && data.totalClientsCount >= 0
+        && data.loanRegistrationsCount is int && data.loanRegistrationsCount >= 0
+        && data.approvedLoansCount is int && data.approvedLoansCount >= 0
+        && data.totalDisbursedGoud is number && data.totalDisbursedGoud >= 0
+        && data.totalRepaymentsGoud is number && data.totalRepaymentsGoud >= 0
+        && data.blockedSavingsCount is int && data.blockedSavingsCount >= 0
+        && data.blockedSavingsAmountGoud is number && data.blockedSavingsAmountGoud >= 0
+        && data.insuranceClaimsCount is int && data.insuranceClaimsCount >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGroupPost(data, postId) {
+      return data.keys().hasAll([
+          'id', 'category', 'title', 'message', 'duration', 'imagePreview',
+          'isPinned', 'isSponsored', 'authorEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'category', 'title', 'message', 'duration', 'imagePreview',
+          'isPinned', 'isSponsored', 'authorEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == postId
+        && data.category in [
+          'Anons Jeneral', 'Pwogram Prè', 'Ide Biznis',
+          'Tournoi du Savoir', 'Aviz Enpòtan', 'Piblisite Sponsorize'
+        ]
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 2000
+        && data.duration is string && data.duration.size() >= 2 && data.duration.size() <= 60
+        && data.imagePreview is string && data.imagePreview.size() <= 350000
+        && data.isPinned is bool
+        && data.isSponsored is bool
+        && data.authorEmail is string && data.authorEmail.size() >= 3 && data.authorEmail.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDisciplineMessage(data, msgId) {
+      return data.keys().hasAll([
+          'id', 'targetUserId', 'targetUserName', 'targetUserEmail',
+          'agentName', 'message', 'acknowledged', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'targetUserId', 'targetUserName', 'targetUserEmail',
+          'agentName', 'message', 'acknowledged', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == msgId
+        && data.targetUserId is string && isValidId(data.targetUserId)
+        && data.targetUserName is string && data.targetUserName.size() >= 1 && data.targetUserName.size() <= 100
+        && data.targetUserEmail is string && data.targetUserEmail.size() >= 3 && data.targetUserEmail.size() <= 120
+        && data.agentName is string && data.agentName.size() >= 2 && data.agentName.size() <= 100
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 1500
+        && data.acknowledged is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLoanPayment(data, paymentId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'userEmail', 'category', 'amount',
+          'method', 'note', 'dateKey', 'periodSlot', 'recordedBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userEmail', 'category', 'amount',
+          'method', 'note', 'dateKey', 'periodSlot', 'recordedBy', 'createdAt'
+        ])
+        && data.id is string && data.id == paymentId
+        && data.userId is string && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120
+        && data.category in ['Enskripsyon 150 G', 'Enskripsyon 157.50 G', 'Peman Prè', 'Asirans 2%', 'Tournoi 500 G']
+        && data.amount is number && data.amount > 0
+        && data.method in ['Biwo Delmas 24', 'Biwo Solino', 'MonCash', 'Natcash']
+        && data.note is string && data.note.size() <= 300
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.periodSlot in ['00:00 - 08:00', '08:00 - 16:00', '16:00 - 00:00']
+        && data.recordedBy is string && data.recordedBy.size() >= 3 && data.recordedBy.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditReceipt(data, receiptId) {
+      return data.keys().hasAll([
+          'id', 'dateKey', 'dateLabel', 'periodSlot', 'generatedAtLabel',
+          'controlType', 'periodRegistrations', 'dayRegistrations',
+          'pendingCount', 'approvedCount', 'rejectedCount',
+          'periodRegAmount', 'periodLoanRegAmount', 'periodTourneyAmount',
+          'periodInsuranceAmount', 'periodLoanPaymentAmount', 'periodTotalAmount',
+          'dayLoanRegAmount', 'dayTourneyAmount', 'dayInsuranceAmount',
+          'dayLoanPaymentAmount', 'dayTotalAmount', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'dateKey', 'dateLabel', 'periodSlot', 'generatedAtLabel',
+          'controlType', 'periodRegistrations', 'dayRegistrations',
+          'pendingCount', 'approvedCount', 'rejectedCount',
+          'periodRegAmount', 'periodLoanRegAmount', 'periodTourneyAmount',
+          'periodInsuranceAmount', 'periodLoanPaymentAmount', 'periodTotalAmount',
+          'dayLoanRegAmount', 'dayTourneyAmount', 'dayInsuranceAmount',
+          'dayLoanPaymentAmount', 'dayTotalAmount',
+          'carriedOverBalance', 'totalInflows', 'totalOutflows', 'expectedOfficeBalance',
+          'depositCashBalance', 'operationsProfitBalance',
+          'periodExpensesAmount', 'periodWithdrawalsAmount', 'periodDisbursementsAmount',
+          'periodKanneDepositsAmount', 'periodFeesAmount',
+          'createdAt'
+        ])
+        && data.id == receiptId
+        && data.dateKey is string && data.dateKey.size() == 10
+        && data.periodSlot in ['00:00 - 08:00', '08:00 - 16:00', '16:00 - 00:00']
+        && data.periodTotalAmount >= 0 && data.dayTotalAmount >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInsuranceClaim(data, claimId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'userEmail', 'phone', 'zone',
+          'hardshipType', 'description', 'incidentDate', 'documentYear',
+          'dateVerificationStatus', 'dateVerificationNote', 'proofPhotoPreview',
+          'acceptedSolidarityRule', 'treatingAgentName', 'investigatorName',
+          'fieldInvestigationStatus', 'insuranceCode', 'status', 'pauseDays',
+          'approvedAmount', 'pickupBranch', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userEmail', 'phone', 'zone',
+          'hardshipType', 'description', 'incidentDate', 'documentYear',
+          'dateVerificationStatus', 'dateVerificationNote', 'proofPhotoPreview',
+          'acceptedSolidarityRule', 'treatingAgentName', 'investigatorName',
+          'fieldInvestigationStatus', 'insuranceCode', 'status', 'pauseDays',
+          'approvedAmount', 'pickupBranch', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == claimId
+        && data.userId is string && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120
+        && data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 30
+        && data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 60
+        && data.hardshipType in [
+          'Lanmò nan fanmi',
+          'Peye lekòl timoun',
+          'Vòl nan biznis ou',
+          'Malè / Maladi grav',
+          'Ti pwoblèm (Poz sou prè)',
+          'Lòt enprevi'
+        ]
+        && data.description is string && data.description.size() <= 1000
+        && data.incidentDate is string && data.incidentDate.size() == 10 && data.incidentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.documentYear is int && data.documentYear >= 2020 && data.documentYear <= 2035
+        && data.dateVerificationStatus in ['Verifye Ane Kouran', 'Avètisman Dat/Ane', 'Tann Verifikasyon Ajan']
+        && data.dateVerificationNote is string && data.dateVerificationNote.size() <= 300
+        && data.proofPhotoPreview is string && data.proofPhotoPreview.size() <= 350000
+        && data.acceptedSolidarityRule is bool && data.acceptedSolidarityRule == true
+        && data.treatingAgentName is string && data.treatingAgentName.size() <= 100
+        && data.investigatorName is string && data.investigatorName.size() <= 100
+        && data.fieldInvestigationStatus in ['Tann Anketè Teren', 'Konfime sou Teren (Veridik)', 'Pa Konfime']
+        && data.insuranceCode is string && data.insuranceCode.size() <= 40
+        && data.status in ['Ankou', 'Poz Prè', 'Apwouve Debousman', 'Pa Kalifye']
+        && data.pauseDays is int && data.pauseDays >= 0 && data.pauseDays <= 365
+        && data.approvedAmount is number && data.approvedAmount >= 0
+        && data.pickupBranch in ['', 'Biwo Delmas 24', 'Biwo Solino']
+        && data.adminNote is string && data.adminNote.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users (PII Isolation: owner, verified office agent, or admin; delete admin-only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isVerifiedOfficeAgent());
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && (isOwner(userId) || isVerifiedOfficeAgent())
+        && isValidUserProfile(incoming(), userId)
+        && incoming().walletBalance == 0
+        && incoming().totalLoanDisbursed == 0
+        && incoming().totalPaymentsMade == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isVerifiedOfficeAgent()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalPaymentsMade', 'walletBalance', 'totalLoanDisbursed', 'displayName', 'phone', 'phoneNormalized', 'zone', 'clientStatus', 'updatedAt'
+            ])
+          )
+          || (
+            isOwner(userId)
+            && (!('clientCode' in existing()) || incoming().get('clientCode', '') == existing().get('clientCode', ''))
+            && (!('clientStatus' in existing()) || incoming().get('clientStatus', '') == existing().get('clientStatus', ''))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['clientCode', 'displayName', 'phone', 'phoneNormalized', 'zone', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. Loan Applications (Business Loan & Business Idea)
+    match /loanApplications/{appId} {
+      allow get: if isValidId(appId) && ((isSignedIn() && existing().userId == request.auth.uid) || isVerifiedOfficeAgent());
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(appId)
+        && isValidLoanApplication(incoming(), appId)
+        && (incoming().userId == request.auth.uid || isVerifiedOfficeAgent())
+        && incoming().status == 'Ankou'
+        && (!('workflowStage' in incoming()) || incoming().workflowStage == 'tann_tes_evalyasyon')
+        && (!('testDeadlineMs' in incoming()) || incoming().testDeadlineMs > 0)
+        && !('fieldSupervisionStatus' in incoming())
+        && !('fieldSupervisorName' in incoming())
+        && !('fieldSupervisionNote' in incoming())
+        && !('fieldSupervisionAtLabel' in incoming())
+        && !('fieldHomeAddress' in incoming())
+        && !('fieldHousePhotoUrl' in incoming())
+        && !('fieldBusinessPhotoUrl' in incoming())
+        && !('disbursementDate' in incoming())
+        && !('disbursementTime' in incoming())
+        && !('disbursementBranch' in incoming())
+        && !('adminApprovedBy' in incoming())
+        && !('adminApprovalAtLabel' in incoming())
+        && (!('testFailedAtMs' in incoming()) || incoming().testFailedAtMs == 0)
+        && (!('testEvaluatedBy' in incoming()) || incoming().testEvaluatedBy == '')
+        && !('testUnlockedAtMs' in incoming())
+        && !('testScore' in incoming())
+        && !('testTotalQuestions' in incoming())
+        && !('testCheated' in incoming())
+        && !('testTakenAtMs' in incoming())
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(appId)
+        && isValidLoanApplication(incoming(), appId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (!('testDeadlineMs' in existing()) || incoming().get('testDeadlineMs', 0) == existing().get('testDeadlineMs', 0))
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'workflowStage', 'adminNote', 'testFailedAtMs', 'testEvaluatedBy',
+              'testUnlockedAtMs', 'fieldSupervisionStatus', 'fieldSupervisorName',
+              'fieldSupervisionNote', 'fieldSupervisionAtLabel',
+              'fieldHomeAddress', 'fieldResidenceDuration', 'fieldHousingStatus', 'fieldHousePhotoUrl',
+              'fieldBusinessLocationType', 'fieldBusinessAddress', 'fieldBusinessPhotoUrl',
+              'fieldClientPresencePhotoUrl', 'fieldGpsCoords', 'fieldGpsTimestampLabel',
+              'fieldDossierNumber', 'fieldClientConfirmedName', 'fieldBusinessDuration',
+              'fieldInventoryValueGoud', 'fieldRepaymentCapacity',
+              'fieldNeighbor1Name', 'fieldNeighbor1Opinion', 'fieldNeighbor2Name', 'fieldNeighbor2Opinion',
+              'fieldGuarantorName', 'fieldGuarantorPhone', 'fieldGuarantorAddress', 'fieldGuarantorRelation',
+              'fieldRecommendation', 'fieldAgentCode', 'fieldAgentZone',
+              'disbursementDate', 'disbursementTime', 'disbursementBranch', 'adminApprovedBy',
+              'adminApprovalAtLabel', 'updatedAt'
+            ])
+            && (
+              incoming().status != '⏳ Pa Pase Tès la (Bloke 15 Jou)'
+              || incoming().get('testFailedAtMs', 0) > 0
+            )
+          )
+          || (
+            isVerifiedOfficeAgent()
+            && (
+              (
+                existing().status == '🎉 Kalifye pou Prè'
+                && incoming().status == '🎉 Kalifye pou Prè'
+                && incoming().get('workflowStage', '') == 'verifikasyon_administrasyon'
+                && incoming().get('fieldSupervisionStatus', '') == 'Valide'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'workflowStage', 'fieldSupervisionStatus', 'fieldSupervisorName',
+                  'fieldSupervisionNote', 'fieldSupervisionAtLabel',
+                  'fieldHomeAddress', 'fieldResidenceDuration', 'fieldHousingStatus', 'fieldHousePhotoUrl',
+                  'fieldBusinessLocationType', 'fieldBusinessAddress', 'fieldBusinessPhotoUrl',
+                  'fieldClientPresencePhotoUrl', 'fieldGpsCoords', 'fieldGpsTimestampLabel',
+                  'fieldDossierNumber', 'fieldClientConfirmedName', 'fieldBusinessDuration',
+                  'fieldInventoryValueGoud', 'fieldRepaymentCapacity',
+                  'fieldNeighbor1Name', 'fieldNeighbor1Opinion', 'fieldNeighbor2Name', 'fieldNeighbor2Opinion',
+                  'fieldGuarantorName', 'fieldGuarantorPhone', 'fieldGuarantorAddress', 'fieldGuarantorRelation',
+                  'fieldRecommendation', 'fieldAgentCode', 'fieldAgentZone',
+                  'adminNote', 'updatedAt'
+                ])
+              )
+              || (
+                existing().status == '🎉 Kalifye pou Prè'
+                && incoming().status == 'Pa Kalifye'
+                && incoming().get('workflowStage', '') == 'rejet_final'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'workflowStage', 'adminNote', 'testFailedAtMs', 'testEvaluatedBy',
+                  'fieldSupervisionStatus', 'fieldSupervisorName', 'fieldSupervisionNote', 'fieldSupervisionAtLabel',
+                  'fieldRecommendation', 'fieldAgentCode', 'fieldAgentZone', 'updatedAt'
+                ])
+              )
+              || (
+                existing().status == 'Ankou'
+                && incoming().status == 'Pa Kalifye'
+                && incoming().get('workflowStage', '') == 'anile_48h_ekspire'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'workflowStage', 'adminNote', 'updatedAt'
+                ])
+                && (
+                  ('testDeadlineMs' in existing() && request.time.toMillis() > existing().testDeadlineMs)
+                  || (existing().createdAt.toMillis() + 172800000 < request.time.toMillis())
+                )
+              )
+              || (
+                existing().status == 'Apwouve'
+                && incoming().status == 'Apwouve'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'amount', 'totalRepayment', 'monthlyPayment', 'adminNote', 'updatedAt'
+                ])
+                && incoming().amount >= existing().amount + 5000
+                && incoming().amount <= existing().amount + 15000
+                && incoming().totalRepayment >= existing().totalRepayment + 6499
+                && incoming().totalRepayment <= existing().totalRepayment + 19501
+                && incoming().monthlyPayment >= existing().monthlyPayment
+              )
+            )
+          )
+          || (
+            isVerifiedUser()
+            && isOwner(existing().userId)
+            && existing().status == 'Ankou'
+            && (
+              (
+                incoming().status in ['🎉 Kalifye pou Prè', '⏳ Pa Pase Tès la (Bloke 15 Jou)']
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'workflowStage', 'fieldSupervisionStatus', 'adminNote',
+                  'testFailedAtMs', 'testEvaluatedBy', 'testScore',
+                  'testTotalQuestions', 'testCheated', 'testTakenAtMs', 'updatedAt'
+                ])
+                && incoming().get('testTotalQuestions', 0) == 20
+                && incoming().get('testTakenAtMs', 0) > 0
+                && (
+                  (
+                    incoming().status == '🎉 Kalifye pou Prè'
+                    && incoming().get('testScore', 0) >= 18
+                    && incoming().get('testCheated', false) == false
+                    && (!('workflowStage' in incoming()) || incoming().workflowStage == 'sipevizyon_ankete_teren')
+                  )
+                  || (
+                    incoming().status == '⏳ Pa Pase Tès la (Bloke 15 Jou)'
+                    && incoming().get('testFailedAtMs', 0) > 0
+                    && (!('workflowStage' in incoming()) || incoming().workflowStage == 'echwe_tes_bloke')
+                  )
+                )
+              )
+              || (
+                incoming().status == 'Pa Kalifye'
+                && incoming().get('workflowStage', '') == 'anile_48h_ekspire'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'workflowStage', 'adminNote', 'updatedAt'
+                ])
+                && (
+                  ('testDeadlineMs' in existing() && request.time.toMillis() > existing().testDeadlineMs)
+                  || (existing().createdAt.toMillis() + 172800000 < request.time.toMillis())
+                )
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(appId) && isAdmin();
+    }
+
+    // 3. Tournoi du Savoir Registrations
+    match /tournamentRegistrations/{regId} {
+      allow get: if isValidId(regId) && ((isSignedIn() && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(regId)
+        && isValidTournamentRegistration(incoming(), regId)
+        && incoming().keys().hasAll(['verifyingAgentName', 'dataValidated'])
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Ankou'
+        && incoming().ticketCode == ''
+        && incoming().verifyingAgentName == ''
+        && incoming().dataValidated == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(regId)
+        && isValidTournamentRegistration(incoming(), regId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'ticketCode', 'verifyingAgentName', 'dataValidated', 'updatedAt'
+        ])
+        && (
+          incoming().status != 'Apwouve'
+          || (
+            incoming().get('dataValidated', false) == true
+            && incoming().get('verifyingAgentName', '').size() >= 2
+            && incoming().ticketCode.size() >= 9
+            && incoming().ticketCode.matches('^TDS-2026-[A-Z0-9]+$')
+          )
+        );
+      allow delete: if isValidId(regId) && isAdmin();
+    }
+
+    function isValidPartnerSeqCounter(data) {
+      return data.keys().hasAll(['nextNumber', 'updatedAt'])
+        && data.keys().hasOnly(['nextNumber', 'updatedAt'])
+        && data.nextNumber is int && data.nextNumber >= 1 && data.nextNumber <= 9999999
+        && data.updatedAt is timestamp;
+    }
+
+    function isActivePartnerTerminal(partnerCode) {
+      return isVerifiedUser()
+        && partnerCode is string
+        && isValidId(partnerCode)
+        && exists(/databases/$(database)/documents/partnerDirectory/$(partnerCode))
+        && get(/databases/$(database)/documents/partnerDirectory/$(partnerCode)).data.status == 'Aktif';
+    }
+
+    function isValidGameStats(data) {
+      return data.keys().hasAll(['totalGamesPlayed', 'totalCashCommittedGoud', 'updatedAt'])
+        && data.keys().hasOnly(['totalGamesPlayed', 'totalCashCommittedGoud', 'cash10000WonCount', 'updatedAt'])
+        && data.totalGamesPlayed is int && data.totalGamesPlayed >= 0
+        && data.totalCashCommittedGoud is number && data.totalCashCommittedGoud >= 0
+        && (!('cash10000WonCount' in data) || (data.cash10000WonCount is int && data.cash10000WonCount >= 0))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJackpotState(data) {
+      return data.keys().hasAll(['cycleNumber', 'cyclePoolGoud', 'totalCyclesCompleted', 'updatedAt'])
+        && data.keys().hasOnly(['cycleNumber', 'cyclePoolGoud', 'totalCyclesCompleted', 'lastDrawAtLabel', 'updatedAt'])
+        && data.cycleNumber is int && data.cycleNumber >= 1
+        && data.cyclePoolGoud is number && data.cyclePoolGoud >= 0
+        && data.totalCyclesCompleted is int && data.totalCyclesCompleted >= 0
+        && (!('lastDrawAtLabel' in data) || (data.lastDrawAtLabel is string && data.lastDrawAtLabel.size() <= 60))
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Public Aggregate Metadata (Split per document ID so each rule stays well under Firestore complexity limits)
+    match /publicMeta/tournament {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidTournamentStats(incoming())
+        && (isAdmin() || incoming().registeredCount == 0)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidTournamentStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().registeredCount == existing().registeredCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['registeredCount', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /publicMeta/jenYoAnvan {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidJenYoAnvanStats(incoming())
+        && (isAdmin() || incoming().registeredCount <= 1)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidJenYoAnvanStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().registeredCount == existing().registeredCount + 1
+            && incoming().registeredCount <= 20
+            && incoming().diff(existing()).affectedKeys().hasOnly(['registeredCount', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /publicMeta/christmasBanner {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidChristmasBannerSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /publicMeta/marketBulletin {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isVerifiedOfficeAgent()
+        && isValidMarketBulletin(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /publicMeta/testimonials {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isVerifiedOfficeAgent()
+        && isValidTestimonialsConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /publicMeta/partners {
+      allow get: if isVerifiedOfficeAgent();
+      allow list: if false;
+      allow create: if isVerifiedOfficeAgent()
+        && isValidPartnerSeqCounter(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOfficeAgent()
+        && isValidPartnerSeqCounter(incoming())
+        && incoming().nextNumber >= existing().nextNumber
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /publicMeta/solidarityGroupsCounter {
+      allow get: if isVerifiedUser();
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidPartnerSeqCounter(incoming())
+        && incoming().nextNumber == 2
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidPartnerSeqCounter(incoming())
+        && incoming().nextNumber == existing().nextNumber + 1
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /publicMeta/caisses {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidCaissesCounters(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            incoming().caissePreTotalGoud == 0
+            && incoming().caisseAsiransTotalGoud == 0
+            && incoming().caisseEpayTournoiTotalGoud == 0
+            && incoming().totalClientsCount <= 1
+            && incoming().loanRegistrationsCount == 0
+            && incoming().approvedLoansCount == 0
+            && incoming().totalDisbursedGoud == 0
+            && incoming().totalRepaymentsGoud == 0
+            && incoming().blockedSavingsCount == 0
+            && incoming().blockedSavingsAmountGoud == 0
+            && incoming().insuranceClaimsCount == 0
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidCaissesCounters(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            incoming().caissePreTotalGoud >= existing().caissePreTotalGoud
+            && incoming().caissePreTotalGoud <= existing().caissePreTotalGoud + 150
+            && incoming().caisseAsiransTotalGoud >= existing().caisseAsiransTotalGoud
+            && incoming().caisseAsiransTotalGoud <= existing().caisseAsiransTotalGoud + 7.5
+            && incoming().caisseEpayTournoiTotalGoud >= existing().caisseEpayTournoiTotalGoud
+            && incoming().caisseEpayTournoiTotalGoud <= existing().caisseEpayTournoiTotalGoud + 50000000
+            && incoming().totalClientsCount >= existing().totalClientsCount
+            && incoming().totalClientsCount <= existing().totalClientsCount + 1
+            && incoming().loanRegistrationsCount >= existing().loanRegistrationsCount
+            && incoming().loanRegistrationsCount <= existing().loanRegistrationsCount + 1
+            && incoming().approvedLoansCount == existing().approvedLoansCount
+            && incoming().totalDisbursedGoud == existing().totalDisbursedGoud
+            && incoming().totalRepaymentsGoud == existing().totalRepaymentsGoud
+            && incoming().blockedSavingsCount >= existing().blockedSavingsCount
+            && incoming().blockedSavingsCount <= existing().blockedSavingsCount + 1
+            && incoming().blockedSavingsAmountGoud >= existing().blockedSavingsAmountGoud
+            && incoming().blockedSavingsAmountGoud <= existing().blockedSavingsAmountGoud + 50000000
+            && incoming().insuranceClaimsCount >= existing().insuranceClaimsCount
+            && incoming().insuranceClaimsCount <= existing().insuranceClaimsCount + 1
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /publicMeta/gameStats {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidGameStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().totalGamesPlayed <= 1
+            && incoming().totalCashCommittedGoud >= 0
+            && incoming().totalCashCommittedGoud <= 10000
+            && (!('cash10000WonCount' in incoming()) || incoming().cash10000WonCount <= 1)
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidGameStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().totalGamesPlayed == existing().totalGamesPlayed + 1
+            && incoming().totalCashCommittedGoud >= existing().totalCashCommittedGoud
+            && incoming().totalCashCommittedGoud <= existing().totalCashCommittedGoud + 10000
+            && (
+              !('cash10000WonCount' in incoming())
+              || (
+                incoming().cash10000WonCount >= existing().get('cash10000WonCount', 0)
+                && incoming().cash10000WonCount <= existing().get('cash10000WonCount', 0) + 1
+              )
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalGamesPlayed', 'totalCashCommittedGoud', 'cash10000WonCount', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /publicMeta/jackpotState {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidJackpotState(incoming())
+        && incoming().updatedAt == request.time
+        && (isVerifiedOfficeAgent() || (incoming().cycleNumber == 1 && incoming().totalCyclesCompleted == 0 && incoming().cyclePoolGoud <= 150000));
+      allow update: if isVerifiedUser()
+        && isValidJackpotState(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isVerifiedOfficeAgent()
+            && incoming().cycleNumber >= existing().cycleNumber
+            && incoming().totalCyclesCompleted >= existing().totalCyclesCompleted
+          )
+          || (
+            incoming().cycleNumber == existing().cycleNumber
+            && incoming().totalCyclesCompleted == existing().totalCyclesCompleted
+            && incoming().cyclePoolGoud > existing().cyclePoolGoud
+            && incoming().cyclePoolGoud <= existing().cyclePoolGoud + 5000000
+          )
+          || (
+            incoming().cycleNumber == existing().cycleNumber + 1
+            && incoming().totalCyclesCompleted == existing().totalCyclesCompleted + 1
+            && incoming().cyclePoolGoud == 0
+          )
+        );
+      allow delete: if false;
+    }
+
+    // 5. Group Posts & Sponsored Ads (Public read, Admin write)
+    match /groupPosts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isValidId(postId)
+        && isAdmin()
+        && isValidGroupPost(incoming(), postId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId)
+        && isValidGroupPost(incoming(), postId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'title', 'message', 'duration', 'imagePreview',
+          'isPinned', 'isSponsored', 'updatedAt'
+        ]);
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // 6. Discipline Messages (Owner or Admin read, Admin create/delete, Owner acknowledge)
+    match /disciplineMessages/{msgId} {
+      allow get: if isValidId(msgId) && ((isSignedIn() && existing().targetUserId == request.auth.uid) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.targetUserId == request.auth.uid);
+      allow create: if isValidId(msgId)
+        && isAdmin()
+        && isValidDisciplineMessage(incoming(), msgId)
+        && incoming().acknowledged == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(msgId)
+        && isValidDisciplineMessage(incoming(), msgId)
+        && incoming().id == existing().id
+        && incoming().targetUserId == existing().targetUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().targetUserId == request.auth.uid
+            && incoming().acknowledged == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(msgId) && isAdmin();
+    }
+
+    // 7. Loan Payments & Fee Ledger
+    match /loanPayments/{paymentId} {
+      allow get: if isValidId(paymentId) && ((isSignedIn() && existing().userId == request.auth.uid) || isVerifiedOfficeAgent());
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(paymentId)
+        && isVerifiedOfficeAgent()
+        && isValidLoanPayment(incoming(), paymentId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    // 8. 8-Hour Audit Receipts (Admin only)
+    match /auditReceipts/{receiptId} {
+      allow get: if isValidId(receiptId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(receiptId)
+        && isAdmin()
+        && isValidAuditReceipt(incoming(), receiptId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(receiptId) && isAdmin();
+    }
+
+    // 9. Admin Registry (Read by self or admin, never client-writable)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // 10. Merchant Insurance & Solidarity Claims (Owner or Admin only)
+    match /insuranceClaims/{claimId} {
+      allow get: if isValidId(claimId) && ((isSignedIn() && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(claimId)
+        && isValidInsuranceClaim(incoming(), claimId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Ankou'
+        && incoming().fieldInvestigationStatus == 'Tann Anketè Teren'
+        && incoming().treatingAgentName == ''
+        && incoming().investigatorName == ''
+        && incoming().insuranceCode == ''
+        && incoming().pauseDays == 0
+        && incoming().approvedAmount == 0
+        && incoming().pickupBranch == ''
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(claimId)
+        && isValidInsuranceClaim(incoming(), claimId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'treatingAgentName', 'investigatorName',
+          'fieldInvestigationStatus', 'insuranceCode',
+          'dateVerificationStatus', 'dateVerificationNote',
+          'pauseDays', 'approvedAmount', 'pickupBranch', 'adminNote', 'updatedAt'
+        ]);
+      allow delete: if isValidId(claimId) && isAdmin();
+    }
+
+    // 11. Client-to-Agent Direct Support Messages
+    function isValidSupportMessage(data, msgId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'userEmail', 'phone', 'topic',
+          'message', 'adminReply', 'replyAgentName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userEmail', 'phone', 'topic',
+          'message', 'adminReply', 'replyAgentName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == msgId
+        && data.userId is string && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120
+        && data.phone is string && data.phone.size() <= 30
+        && data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 100
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 1500
+        && data.adminReply is string && data.adminReply.size() <= 1500
+        && data.replyAgentName is string && data.replyAgentName.size() <= 100
+        && data.status in ['Nouvo', 'Reponn']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /supportMessages/{msgId} {
+      allow get: if isValidId(msgId) && ((isSignedIn() && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(msgId)
+        && isValidSupportMessage(incoming(), msgId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Nouvo'
+        && incoming().adminReply == ''
+        && incoming().replyAgentName == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(msgId)
+        && isValidSupportMessage(incoming(), msgId)
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'adminReply', 'replyAgentName', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(msgId) && isAdmin();
+    }
+
+    // 12. Fòtres Fidelite — Client Point Lockers & Public Leaderboard (Zero PII)
+    function isValidLoyaltyProfile(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'points', 'demandsAccumulated',
+          'prizeQualified', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'points', 'demandsAccumulated',
+          'prizeQualified', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.points is int && data.points >= 0 && data.points <= 1000
+        && data.demandsAccumulated is int && data.demandsAccumulated >= 0 && data.demandsAccumulated <= 6
+        && data.prizeQualified is bool
+        && data.updatedAt is timestamp;
+    }
+
+    match /loyaltyProfiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidLoyaltyProfile(incoming(), userId)
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            isOwner(userId)
+            && incoming().points == 0
+            && incoming().demandsAccumulated == 0
+            && incoming().prizeQualified == false
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidLoyaltyProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            isOwner(userId)
+            && incoming().points == existing().points
+            && incoming().demandsAccumulated == existing().demandsAccumulated
+            && incoming().prizeQualified == existing().prizeQualified
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 13. Fòtres Fidelite — Strict Agent Payment Verification Queue
+    function isValidLoyaltyOperation(data, opId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'phone', 'operationType',
+          'sourceRefId', 'paymentMethod', 'transactionCode',
+          'receiptPhotoPreview', 'amount', 'status', 'agentNote',
+          'verifiedByAgent', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userName', 'phone', 'operationType',
+          'sourceRefId', 'paymentMethod', 'transactionCode',
+          'receiptPhotoPreview', 'amount', 'status', 'agentNote',
+          'verifiedByAgent', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == opId
+        && data.userId is string && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.phone is string && data.phone.size() <= 30
+        && data.operationType in [
+          'paid_loan',
+          'demand_no_loan',
+          'tournament_finished',
+          'blocked_savings_finished',
+          'manual_deduction'
+        ]
+        && data.sourceRefId is string && data.sourceRefId.size() <= 128
+        && data.paymentMethod in ['MonCash', 'Natcash', 'Biwo Delmas 24', 'Biwo Solino']
+        && data.transactionCode is string && data.transactionCode.size() <= 80
+        && data.receiptPhotoPreview is string && data.receiptPhotoPreview.size() <= 350000
+        && data.amount is number && data.amount >= 0
+        && data.status in [
+          '⏳ Ap tann Verifikasyon Kòb',
+          '✅ Kòb Konfime',
+          '❌ Rejte — Pa gen Pwen',
+          '↩️ Pwen Retire (Erè Ajan)'
+        ]
+        && data.agentNote is string && data.agentNote.size() <= 300
+        && data.verifiedByAgent is string && data.verifiedByAgent.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /loyaltyOperations/{opId} {
+      allow get: if isValidId(opId) && ((isSignedIn() && existing().userId == request.auth.uid) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(opId)
+        && isValidLoyaltyOperation(incoming(), opId)
+        && (
+          (
+            (isAdmin() || incoming().userId == request.auth.uid)
+            && incoming().status == '⏳ Ap tann Verifikasyon Kòb'
+            && incoming().verifiedByAgent == ''
+          )
+          || (
+            isAdmin()
+            && incoming().operationType == 'manual_deduction'
+            && incoming().status == '↩️ Pwen Retire (Erè Ajan)'
+            && incoming().verifiedByAgent.size() >= 1
+          )
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(opId)
+        && isValidLoyaltyOperation(incoming(), opId)
+        && isAdmin()
+        && (
+          (
+            existing().status == '⏳ Ap tann Verifikasyon Kòb'
+            && incoming().status in ['✅ Kòb Konfime', '❌ Rejte — Pa gen Pwen']
+          )
+          || (
+            existing().status == '✅ Kòb Konfime'
+            && incoming().status in ['↩️ Pwen Retire (Erè Ajan)', '❌ Rejte — Pa gen Pwen']
+          )
+        )
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'agentNote', 'verifiedByAgent', 'updatedAt'
+        ]);
+      allow delete: if isValidId(opId) && isAdmin();
+    }
+
+    // 14. Fòtres Epay Bloke (1 - 12 Mwa, 10% Anyèl, 100% Rezèvasyon pou Biwo)
+    function isValidBlockedSavingsReservation(data, resId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'fullName', 'phone', 'preferredBranch',
+          'amount', 'months', 'monthlyInterest', 'totalInterest',
+          'totalReturn', 'status', 'agentNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'clientCode', 'fullName', 'phone', 'phoneNormalized', 'preferredBranch',
+          'amount', 'months', 'monthlyInterest', 'totalInterest',
+          'totalReturn', 'status', 'signatureDataUrl', 'createdByAgentName', 'officeReceiptNumber',
+          'agentNote', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == resId
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && (!('clientCode' in data) || (data.clientCode is string && data.clientCode.size() >= 6 && data.clientCode.size() <= 20 && data.clientCode.matches('^FMK-[A-Z0-9]+$')))
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 30
+        && (!('phoneNormalized' in data) || (data.phoneNormalized is string && data.phoneNormalized.size() <= 20))
+        && data.preferredBranch in ['Biwo Delmas 24', 'Biwo Solino']
+        && data.amount is number && data.amount >= 500 && data.amount <= 50000000
+        && data.months is int && data.months >= 1 && data.months <= 12
+        && data.monthlyInterest is number && data.monthlyInterest >= 0
+        && data.totalInterest is number && data.totalInterest >= 0
+        && data.totalReturn is number && data.totalReturn >= data.amount
+        && data.status in [
+          'Rezève pou Biwo',
+          'Kontra Siyen (Aktif)',
+          'Fini — Peye nan Biwo',
+          'Anile'
+        ]
+        && (!('signatureDataUrl' in data) || (data.signatureDataUrl is string && data.signatureDataUrl.size() <= 200000))
+        && (!('createdByAgentName' in data) || (data.createdByAgentName is string && data.createdByAgentName.size() <= 100))
+        && (!('officeReceiptNumber' in data) || (data.officeReceiptNumber is string && data.officeReceiptNumber.size() <= 40))
+        && data.agentNote is string && data.agentNote.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /blockedSavings/{resId} {
+      allow get: if isValidId(resId) && ((isSignedIn() && existing().userId == request.auth.uid) || isVerifiedOfficeAgent());
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(resId)
+        && isValidBlockedSavingsReservation(incoming(), resId)
+        && (
+          (incoming().userId == request.auth.uid && incoming().status == 'Rezève pou Biwo' && incoming().agentNote == '')
+          || (isVerifiedOfficeAgent() && incoming().status in ['Rezève pou Biwo', 'Kontra Siyen (Aktif)'])
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(resId)
+        && isValidBlockedSavingsReservation(incoming(), resId)
+        && isVerifiedOfficeAgent()
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'agentNote', 'updatedAt'
+        ]);
+      allow delete: if isValidId(resId) && isAdmin();
+    }
+
+    // 15. Duplicate ID Prevention Registry (Zero-PII: get-only lookup by normalized key, no public list)
+    function isValidRegisteredIdRecord(data, idKey) {
+      return data.keys().hasAll([
+          'idKey', 'idType', 'maskedNumber', 'ownerUserId',
+          'lastApplicationId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'idKey', 'idType', 'maskedNumber', 'ownerUserId',
+          'lastApplicationId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.idKey is string && data.idKey == idKey
+        && data.idType in ['CIN', 'Lisans Kondwi', 'Paspò']
+        && data.maskedNumber is string && data.maskedNumber.size() >= 1 && data.maskedNumber.size() <= 30
+        && data.ownerUserId is string && isValidId(data.ownerUserId)
+        && data.lastApplicationId is string && isValidId(data.lastApplicationId)
+        && data.status in [
+          'Ankou',
+          'Apwouve',
+          'Pa Kalifye',
+          '🎉 Kalifye pou Prè',
+          '⏳ Pa Pase Tès la (Bloke 15 Jou)'
+        ]
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /registeredIds/{idKey} {
+      allow get: if isVerifiedUser() && isValidId(idKey);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(idKey)
+        && isValidRegisteredIdRecord(incoming(), idKey)
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            incoming().ownerUserId == request.auth.uid
+            && incoming().status == 'Ankou'
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(idKey)
+        && isValidRegisteredIdRecord(incoming(), idKey)
+        && incoming().idKey == existing().idKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            existing().ownerUserId == request.auth.uid
+            && incoming().ownerUserId == request.auth.uid
+            && (
+              (
+                existing().status in ['Pa Kalifye', '⏳ Pa Pase Tès la (Bloke 15 Jou)']
+                && incoming().status == 'Ankou'
+              )
+              || (
+                existing().status == 'Ankou'
+                && incoming().status in ['🎉 Kalifye pou Prè', '⏳ Pa Pase Tès la (Bloke 15 Jou)', 'Pa Kalifye']
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(idKey) && isAdmin();
+    }
+
+    // 15b. Duplicate Phone Prevention Registry (Zero-PII: get-only lookup by normalized digits, no public list)
+    function isValidRegisteredPhoneRecord(data, phoneKey) {
+      return data.keys().hasAll([
+          'phoneKey', 'maskedPhone', 'ownerUserId',
+          'lastApplicationId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'phoneKey', 'maskedPhone', 'ownerUserId',
+          'lastApplicationId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.phoneKey is string && data.phoneKey == phoneKey
+        && data.phoneKey.matches('^[0-9]{7,20}$')
+        && data.maskedPhone is string && data.maskedPhone.size() >= 4 && data.maskedPhone.size() <= 30
+        && data.ownerUserId is string && isValidId(data.ownerUserId)
+        && data.lastApplicationId is string && isValidId(data.lastApplicationId)
+        && data.status in [
+          'Ankou',
+          'Apwouve',
+          'Pa Kalifye',
+          '🎉 Kalifye pou Prè',
+          '⏳ Pa Pase Tès la (Bloke 15 Jou)'
+        ]
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /registeredPhones/{phoneKey} {
+      allow get: if isVerifiedUser() && isValidId(phoneKey);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(phoneKey)
+        && isValidRegisteredPhoneRecord(incoming(), phoneKey)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            incoming().ownerUserId == request.auth.uid
+            && incoming().status == 'Ankou'
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(phoneKey)
+        && isValidRegisteredPhoneRecord(incoming(), phoneKey)
+        && incoming().phoneKey == existing().phoneKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            existing().ownerUserId == request.auth.uid
+            && incoming().ownerUserId == request.auth.uid
+            && (
+              (
+                existing().status in ['Pa Kalifye', '⏳ Pa Pase Tès la (Bloke 15 Jou)']
+                && incoming().status == 'Ankou'
+              )
+              || (
+                existing().status == 'Ankou'
+                && incoming().status in ['🎉 Kalifye pou Prè', '⏳ Pa Pase Tès la (Bloke 15 Jou)', 'Pa Kalifye']
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(phoneKey) && isAdmin();
+    }
+
+    // 15c. Duplicate Transaction ID Prevention Registry (Zero-PII, immutable create-only)
+    function isValidRegisteredTransactionCode(data, txKey) {
+      return data.keys().hasAll([
+          'txKey', 'paymentMethod', 'maskedCode', 'ownerUserId', 'lastApplicationId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'txKey', 'paymentMethod', 'maskedCode', 'ownerUserId', 'lastApplicationId', 'createdAt'
+        ])
+        && data.txKey is string && data.txKey == txKey
+        && data.txKey.matches('^TX_[A-Z0-9]{6,60}$')
+        && data.paymentMethod in ['MonCash', 'Natcash']
+        && data.maskedCode is string && data.maskedCode.size() >= 4 && data.maskedCode.size() <= 30
+        && data.ownerUserId is string && isValidId(data.ownerUserId)
+        && data.lastApplicationId is string && isValidId(data.lastApplicationId)
+        && data.createdAt is timestamp;
+    }
+
+    match /registeredTransactionCodes/{txKey} {
+      allow get: if isVerifiedUser() && isValidId(txKey);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(txKey)
+        && isValidRegisteredTransactionCode(incoming(), txKey)
+        && incoming().createdAt == request.time
+        && (isVerifiedOfficeAgent() || incoming().ownerUserId == request.auth.uid);
+      allow update: if false;
+      allow delete: if isValidId(txKey) && isAdmin();
+    }
+
+    // 16. Office Agent Employment & Discipline Contracts (Solino / Delmas 24)
+    function isValidAgentContract(data, agentUid) {
+      return data.keys().hasAll([
+          'id', 'agentUid', 'agentEmail', 'agentCode', 'fullName', 'phone',
+          'cinNumber', 'branch', 'idPhotoPreview', 'selfiePhotoPreview',
+          'faceVerified', 'faceMatchSummary', 'signatureDataUrl',
+          'acceptedRules', 'monthlySalaryGoud', 'signedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'agentUid', 'agentEmail', 'agentCode', 'authorizedAgentDocId', 'zone', 'role',
+          'fullName', 'phone', 'cinNumber', 'branch', 'idPhotoPreview', 'selfiePhotoPreview',
+          'faceVerified', 'faceMatchSummary', 'signatureDataUrl',
+          'acceptedRules', 'monthlySalaryGoud', 'signedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == agentUid
+        && data.agentUid is string && data.agentUid == agentUid
+        && data.agentEmail is string && data.agentEmail.size() >= 3 && data.agentEmail.size() <= 120
+        && data.agentCode is string && data.agentCode.size() >= 2 && data.agentCode.size() <= 40
+        && (!('authorizedAgentDocId' in data) || (data.authorizedAgentDocId is string && data.authorizedAgentDocId.size() <= 128))
+        && (!('zone' in data) || (data.zone is string && data.zone.size() <= 60))
+        && (!('role' in data) || data.role in ['Kesye Biwo', 'Anketè Teren', 'Toulede'])
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 30
+        && data.cinNumber is string && data.cinNumber.size() >= 3 && data.cinNumber.size() <= 60
+        && data.branch in ['Biwo Solino', 'Biwo Delmas 24']
+        && data.idPhotoPreview is string && data.idPhotoPreview.size() >= 20 && data.idPhotoPreview.size() <= 350000
+        && data.selfiePhotoPreview is string && data.selfiePhotoPreview.size() >= 20 && data.selfiePhotoPreview.size() <= 350000
+        && data.faceVerified is bool && data.faceVerified == true
+        && data.faceMatchSummary is string && data.faceMatchSummary.size() <= 300
+        && data.signatureDataUrl is string && data.signatureDataUrl.size() >= 20 && data.signatureDataUrl.size() <= 200000
+        && data.acceptedRules is bool && data.acceptedRules == true
+        && data.monthlySalaryGoud is number && data.monthlySalaryGoud == 7500
+        && data.signedAtLabel is string && data.signedAtLabel.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /agentContracts/{agentUid} {
+      allow get: if isValidId(agentUid) && (isOwner(agentUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(agentUid)
+        && (isOwner(agentUid) || isAdmin())
+        && isValidAgentContract(incoming(), agentUid)
+        && (
+          isAdmin()
+          || (
+            'authorizedAgentDocId' in incoming()
+            && isValidId(incoming().authorizedAgentDocId)
+            && 'email' in request.auth.token
+            && request.auth.token.email is string
+            && exists(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId))
+            && get(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId)).data.active == true
+            && get(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId)).data.emailNormalized == request.auth.token.email.lower()
+          )
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(agentUid)
+        && (isOwner(agentUid) || isAdmin())
+        && isValidAgentContract(incoming(), agentUid)
+        && (
+          isAdmin()
+          || (
+            'authorizedAgentDocId' in incoming()
+            && isValidId(incoming().authorizedAgentDocId)
+            && 'email' in request.auth.token
+            && request.auth.token.email is string
+            && exists(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId))
+            && get(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId)).data.active == true
+            && get(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId)).data.emailNormalized == request.auth.token.email.lower()
+          )
+        )
+        && incoming().id == existing().id
+        && incoming().agentUid == existing().agentUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(agentUid) && (isOwner(agentUid) || isAdmin());
+    }
+
+    // 17. Ti Kanè Sabotay & Epay Dijital (Plan Pèsonalize: Montan Lib & Dire Lib)
+    function isValidKanneSabotay(data, kanneId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'phone', 'title', 'handAmount',
+          'totalCases', 'filledCases', 'currentBalance', 'targetTotal',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'clientCode', 'userName', 'phone', 'phoneNormalized',
+          'title', 'handAmount', 'totalCases', 'filledCases', 'currentBalance',
+          'targetTotal', 'managementFeesDeducted', 'feeMilestonesPaid',
+          'caseDatesJson', 'lastDepositAtLabel', 'lastReceiptNumber',
+          'lastAgentName', 'clientCinNumber', 'idPhotoPreview',
+          'clientSignatureDataUrl', 'maturityDateLabel', 'maturityAtMs',
+          'openedByAgentName', 'openedByAgentCode', 'lastPartnerCode',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == kanneId
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && (!('clientCode' in data) || (data.clientCode is string && data.clientCode.size() >= 6 && data.clientCode.size() <= 20 && data.clientCode.matches('^FMK-[A-Z0-9]+$')))
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.phone is string && data.phone.size() <= 30
+        && (!('phoneNormalized' in data) || (data.phoneNormalized is string && data.phoneNormalized.size() <= 20))
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.handAmount is number && data.handAmount >= 1 && data.handAmount <= 1000000
+        && data.totalCases is int && data.totalCases >= 1 && data.totalCases <= 3650
+        && data.filledCases is int && data.filledCases >= 0 && data.filledCases <= data.totalCases
+        && data.currentBalance is number && data.currentBalance >= 0
+        && data.targetTotal is number && data.targetTotal >= 10
+        && (!('managementFeesDeducted' in data) || (data.managementFeesDeducted is number && data.managementFeesDeducted >= 0 && data.managementFeesDeducted <= 25000))
+        && (!('feeMilestonesPaid' in data) || (data.feeMilestonesPaid is int && data.feeMilestonesPaid >= 0 && data.feeMilestonesPaid <= 200))
+        && (!('caseDatesJson' in data) || (data.caseDatesJson is string && data.caseDatesJson.size() <= 25000))
+        && (!('lastDepositAtLabel' in data) || (data.lastDepositAtLabel is string && data.lastDepositAtLabel.size() <= 60))
+        && (!('lastReceiptNumber' in data) || (data.lastReceiptNumber is string && data.lastReceiptNumber.size() <= 30))
+        && (!('lastAgentName' in data) || (data.lastAgentName is string && data.lastAgentName.size() <= 100))
+        && (!('clientCinNumber' in data) || (data.clientCinNumber is string && data.clientCinNumber.size() <= 60))
+        && (!('idPhotoPreview' in data) || (data.idPhotoPreview is string && data.idPhotoPreview.size() <= 350000))
+        && (!('clientSignatureDataUrl' in data) || (data.clientSignatureDataUrl is string && data.clientSignatureDataUrl.size() <= 200000))
+        && (!('maturityDateLabel' in data) || (data.maturityDateLabel is string && data.maturityDateLabel.size() <= 60))
+        && (!('maturityAtMs' in data) || (data.maturityAtMs is number && data.maturityAtMs >= 0))
+        && (!('openedByAgentName' in data) || (data.openedByAgentName is string && data.openedByAgentName.size() <= 100))
+        && (!('openedByAgentCode' in data) || (data.openedByAgentCode is string && data.openedByAgentCode.size() <= 40))
+        && (!('lastPartnerCode' in data) || (data.lastPartnerCode is string && data.lastPartnerCode.size() <= 30))
+        && data.status in ['Aktif', 'Konplete', 'Retire']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /kanneSabotay/{kanneId} {
+      allow get: if isValidId(kanneId) && ((isSignedIn() && existing().userId == request.auth.uid) || isVerifiedOfficeAgent());
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(kanneId)
+        && isValidKanneSabotay(incoming(), kanneId)
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            incoming().userId == request.auth.uid
+            && incoming().filledCases == 0
+            && incoming().currentBalance == 0
+            && incoming().status == 'Aktif'
+          )
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(kanneId)
+        && isValidKanneSabotay(incoming(), kanneId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            isOwner(existing().userId)
+            && incoming().currentBalance == existing().currentBalance
+            && incoming().filledCases == existing().filledCases
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'phone', 'phoneNormalized', 'updatedAt'])
+          )
+          || (
+            existing().currentBalance > incoming().currentBalance
+            && incoming().currentBalance >= 0
+            && incoming().filledCases == existing().filledCases
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'currentBalance', 'lastPartnerCode', 'lastReceiptNumber', 'lastAgentName', 'updatedAt'
+            ])
+            && 'lastPartnerCode' in incoming()
+            && isActivePartnerTerminal(incoming().lastPartnerCode)
+          )
+        );
+      allow delete: if isValidId(kanneId) && isAdmin();
+    }
+
+    // 18. Official Digital Receipts (#RES-XXXX for WhatsApp)
+    function isValidDigitalReceipt(data, receiptId) {
+      return data.keys().hasAll([
+          'id', 'receiptNumber', 'userId', 'clientName', 'clientPhone',
+          'operationType', 'amount', 'newBalance', 'loyaltyPoints',
+          'agentName', 'branch', 'dateLabel', 'timeLabel', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'receiptNumber', 'userId', 'clientCode', 'clientName', 'clientPhone',
+          'operationType', 'amount', 'newBalance', 'loyaltyPoints',
+          'agentName', 'agentCode', 'branch', 'dateLabel', 'timeLabel', 'notes', 'createdAt'
+        ])
+        && data.id is string && data.id == receiptId
+        && data.receiptNumber is string && data.receiptNumber.size() >= 4 && data.receiptNumber.size() <= 30
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && (!('clientCode' in data) || (data.clientCode is string && data.clientCode.size() <= 20))
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100
+        && data.clientPhone is string && data.clientPhone.size() <= 30
+        && data.operationType in [
+          'Enskripsyon Prè 157.50G',
+          'Depo Kanè Sabotay',
+          'Retrè Epay',
+          'Epay Bloke',
+          'Vèsman Prè',
+          'Vèsman Prè 25,000G',
+          'Retrè Kat Debi',
+          'Peman Boutik (Kat Debi)',
+          'Bonus JÈN YO ANVAN 1,000G',
+          'Pèman Sòl Gwoup',
+          'Remèt Kòb Gwoup',
+          'Ralonj Kapital (Top-Up)'
+        ]
+        && data.amount is number && data.amount >= 0
+        && data.newBalance is number && data.newBalance >= 0
+        && data.loyaltyPoints is int && data.loyaltyPoints >= 0
+        && data.agentName is string && data.agentName.size() >= 1 && data.agentName.size() <= 100
+        && (!('agentCode' in data) || (data.agentCode is string && data.agentCode.size() <= 40))
+        && data.branch is string && data.branch.size() >= 2 && data.branch.size() <= 80
+        && data.dateLabel is string && data.dateLabel.size() >= 2 && data.dateLabel.size() <= 60
+        && data.timeLabel is string && data.timeLabel.size() >= 2 && data.timeLabel.size() <= 40
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp;
+    }
+
+    match /digitalReceipts/{receiptId} {
+      allow get: if isValidId(receiptId) && ((isSignedIn() && existing().userId == request.auth.uid) || isVerifiedOfficeAgent());
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(receiptId)
+        && isValidDigitalReceipt(incoming(), receiptId)
+        && (
+          incoming().userId == request.auth.uid
+          || isVerifiedOfficeAgent()
+          || (
+            incoming().operationType == 'Peman Boutik (Kat Debi)'
+            && 'agentCode' in incoming()
+            && isActivePartnerTerminal(incoming().agentCode)
+          )
+        )
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(receiptId) && isAdmin();
+    }
+
+    // 19. Kat Debi Fòtres (Kat Vityèl + Kòd QR + Premye Depo 500.00 Goud + PIN Hash SHA-256)
+    function isValidDebitCardRecord(data, cardId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'clientCode', 'holderName', 'phone',
+          'cardNumber', 'cardNumberNormalized', 'last4', 'qrPayload',
+          'pinHash', 'hasPin', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'clientCode', 'holderName', 'phone',
+          'cardNumber', 'cardNumberNormalized', 'last4', 'qrPayload',
+          'pinHash', 'hasPin', 'status', 'activationDepositValidated',
+          'initialDepositAmount', 'activatedByAgentName', 'activatedAtLabel',
+          'lastTxnNumber', 'lastTxnAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == cardId
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.clientCode is string && data.clientCode.size() <= 20
+        && data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 100
+        && data.phone is string && data.phone.size() <= 30
+        && data.cardNumber is string && data.cardNumber.size() >= 16 && data.cardNumber.size() <= 24
+        && data.cardNumberNormalized is string && data.cardNumberNormalized.matches('^[0-9]{16}$')
+        && data.last4 is string && data.last4.matches('^[0-9]{4}$')
+        && data.qrPayload is string && data.qrPayload.size() >= 10 && data.qrPayload.size() <= 200
+        && data.pinHash is string && data.pinHash.size() <= 128
+        && data.hasPin is bool
+        && data.status in ['Ap Tann Depo 500G', 'Aktif', 'Bloke']
+        && (!('activationDepositValidated' in data) || data.activationDepositValidated is bool)
+        && (!('initialDepositAmount' in data) || (data.initialDepositAmount is number && data.initialDepositAmount >= 0))
+        && (!('activatedByAgentName' in data) || (data.activatedByAgentName is string && data.activatedByAgentName.size() <= 100))
+        && (!('activatedAtLabel' in data) || (data.activatedAtLabel is string && data.activatedAtLabel.size() <= 60))
+        && (!('lastTxnNumber' in data) || (data.lastTxnNumber is string && data.lastTxnNumber.size() <= 30))
+        && (!('lastTxnAtLabel' in data) || (data.lastTxnAtLabel is string && data.lastTxnAtLabel.size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /debitCards/{cardId} {
+      allow get: if isValidId(cardId) && (
+        (isSignedIn() && (cardId == request.auth.uid || existing().userId == request.auth.uid))
+        || isVerifiedOfficeAgent()
+      );
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(cardId)
+        && isValidDebitCardRecord(incoming(), cardId)
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            incoming().userId == request.auth.uid
+            && cardId == request.auth.uid
+            && incoming().status == 'Ap Tann Depo 500G'
+            && (!('activationDepositValidated' in incoming()) || incoming().activationDepositValidated == false)
+            && (!('initialDepositAmount' in incoming()) || incoming().initialDepositAmount == 0)
+            && incoming().hasPin == false
+            && incoming().pinHash == ''
+          )
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(cardId)
+        && isValidDebitCardRecord(incoming(), cardId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().cardNumber == existing().cardNumber
+        && incoming().cardNumberNormalized == existing().cardNumberNormalized
+        && incoming().last4 == existing().last4
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            isOwner(existing().userId)
+            && incoming().status == existing().status
+            && incoming().get('activationDepositValidated', false) == existing().get('activationDepositValidated', false)
+            && incoming().get('initialDepositAmount', 0) == existing().get('initialDepositAmount', 0)
+            && (
+              (
+                existing().status == 'Aktif'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'holderName', 'phone', 'pinHash', 'hasPin', 'qrPayload', 'updatedAt'
+                ])
+              )
+              || incoming().diff(existing()).affectedKeys().hasOnly(['holderName', 'phone', 'qrPayload', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isValidId(cardId) && isAdmin();
+    }
+
+    // 20. Operasyon Kat Debi (#TXN-XXXX)
+    function isValidDebitCardTransaction(data, txnId) {
+      return data.keys().hasAll([
+          'id', 'txnNumber', 'cardId', 'cardLast4', 'userId', 'clientCode',
+          'clientName', 'clientPhone', 'kanneId', 'kanneTitle', 'mode',
+          'merchantName', 'amount', 'previousBalance', 'newBalance',
+          'agentName', 'agentCode', 'branch', 'dateLabel', 'timeLabel', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'txnNumber', 'cardId', 'cardLast4', 'userId', 'clientCode',
+          'clientName', 'clientPhone', 'kanneId', 'kanneTitle', 'mode',
+          'merchantName', 'partnerCode', 'amount', 'previousBalance', 'newBalance',
+          'agentName', 'agentCode', 'branch', 'dateLabel', 'timeLabel', 'createdAt'
+        ])
+        && data.id is string && data.id == txnId
+        && data.txnNumber is string && data.txnNumber.size() >= 4 && data.txnNumber.size() <= 30
+        && data.cardId is string && isValidId(data.cardId)
+        && data.cardLast4 is string && data.cardLast4.matches('^[0-9]{4}$')
+        && data.userId is string && isValidId(data.userId)
+        && data.clientCode is string && data.clientCode.size() <= 20
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100
+        && data.clientPhone is string && data.clientPhone.size() <= 30
+        && data.kanneId is string && isValidId(data.kanneId)
+        && data.kanneTitle is string && data.kanneTitle.size() >= 1 && data.kanneTitle.size() <= 100
+        && data.mode in ['Retrè Kach nan Biwo', 'Peman Boutik Patnè']
+        && data.merchantName is string && data.merchantName.size() <= 120
+        && (!('partnerCode' in data) || (data.partnerCode is string && data.partnerCode.size() <= 30))
+        && data.amount is number && data.amount > 0
+        && data.previousBalance is number && data.previousBalance >= data.amount
+        && data.newBalance is number && data.newBalance >= 0
+        && data.agentName is string && data.agentName.size() >= 1 && data.agentName.size() <= 100
+        && data.agentCode is string && data.agentCode.size() <= 40
+        && data.branch is string && data.branch.size() >= 2 && data.branch.size() <= 80
+        && data.dateLabel is string && data.dateLabel.size() >= 2 && data.dateLabel.size() <= 60
+        && data.timeLabel is string && data.timeLabel.size() >= 2 && data.timeLabel.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    match /debitTransactions/{txnId} {
+      allow get: if isValidId(txnId) && ((isSignedIn() && existing().userId == request.auth.uid) || isVerifiedOfficeAgent());
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(txnId)
+        && isValidDebitCardTransaction(incoming(), txnId)
+        && incoming().createdAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            incoming().mode == 'Peman Boutik Patnè'
+            && 'partnerCode' in incoming()
+            && isActivePartnerTerminal(incoming().partnerCode)
+          )
+        );
+      allow update: if false;
+      allow delete: if isValidId(txnId) && isAdmin();
+    }
+
+    // 21. Zero-PII Debit Card POS Terminal Lookup Index
+    function isValidDebitCardTerminal(data, cardNumNorm) {
+      return data.keys().hasAll([
+          'cardNumberNormalized', 'cardId', 'userId', 'last4', 'clientCode',
+          'holderName', 'status', 'activationDepositValidated', 'initialDepositAmount',
+          'hasPin', 'pinHash', 'activeKanneId', 'activeKanneTitle',
+          'availableBalanceGoud', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cardNumberNormalized', 'cardId', 'userId', 'last4', 'clientCode',
+          'holderName', 'status', 'activationDepositValidated', 'initialDepositAmount',
+          'hasPin', 'pinHash', 'activeKanneId', 'activeKanneTitle',
+          'availableBalanceGoud', 'updatedAt'
+        ])
+        && data.cardNumberNormalized is string && data.cardNumberNormalized == cardNumNorm && data.cardNumberNormalized.matches('^[0-9]{16}$')
+        && data.cardId is string && isValidId(data.cardId)
+        && data.userId is string && isValidId(data.userId)
+        && data.last4 is string && data.last4.matches('^[0-9]{4}$')
+        && data.clientCode is string && data.clientCode.size() <= 20
+        && data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 100
+        && data.status in ['Ap Tann Depo 500G', 'Aktif', 'Bloke']
+        && data.activationDepositValidated is bool
+        && data.initialDepositAmount is number && data.initialDepositAmount >= 0
+        && data.hasPin is bool
+        && data.pinHash is string && data.pinHash.size() <= 128
+        && data.activeKanneId is string && data.activeKanneId.size() <= 128
+        && data.activeKanneTitle is string && data.activeKanneTitle.size() <= 100
+        && data.availableBalanceGoud is number && data.availableBalanceGoud >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    match /debitCardTerminals/{cardNumberNormalized} {
+      allow get: if isVerifiedUser() && isValidId(cardNumberNormalized);
+      allow list: if isVerifiedOfficeAgent();
+      allow create: if isVerifiedUser()
+        && isValidId(cardNumberNormalized)
+        && isValidDebitCardTerminal(incoming(), cardNumberNormalized)
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            incoming().userId == request.auth.uid
+            && incoming().status == 'Ap Tann Depo 500G'
+            && incoming().activationDepositValidated == false
+            && incoming().initialDepositAmount == 0
+          )
+        )
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(cardNumberNormalized)
+        && isValidDebitCardTerminal(incoming(), cardNumberNormalized)
+        && incoming().cardNumberNormalized == existing().cardNumberNormalized
+        && incoming().cardId == existing().cardId
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            isOwner(existing().userId)
+            && incoming().status == existing().status
+            && incoming().activationDepositValidated == existing().activationDepositValidated
+            && incoming().initialDepositAmount == existing().initialDepositAmount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'holderName', 'hasPin', 'pinHash', 'activeKanneId', 'activeKanneTitle', 'availableBalanceGoud', 'updatedAt'
+            ])
+          )
+          || (
+            existing().status == 'Aktif'
+            && existing().activationDepositValidated == true
+            && incoming().availableBalanceGoud < existing().availableBalanceGoud
+            && incoming().availableBalanceGoud >= 0
+            && incoming().diff(existing()).affectedKeys().hasOnly(['availableBalanceGoud', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(cardNumberNormalized) && isAdmin();
+    }
+
+    // 22. Patnè Biznis Fòtres — Dosye Konplè (PII Isolation: Office Agents & Admin Only)
+    function isValidPartnerBusiness(data, partnerCode) {
+      return data.keys().hasAll([
+          'partnerCode', 'businessName', 'businessType', 'ownerFullName',
+          'whatsappPhone', 'phoneNormalized', 'addressZone', 'ownerIdPhotoPreview',
+          'ownerSignatureDataUrl', 'balanceGoud', 'totalSalesCount',
+          'totalSalesVolumeGoud', 'totalPaidOutGoud', 'status',
+          'openedByAgentName', 'openedByAgentCode', 'openedByAgentBranch',
+          'openedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'partnerCode', 'businessName', 'businessType', 'ownerFullName',
+          'whatsappPhone', 'phoneNormalized', 'addressZone', 'ownerIdPhotoPreview',
+          'ownerSignatureDataUrl', 'balanceGoud', 'totalSalesCount',
+          'totalSalesVolumeGoud', 'totalPaidOutGoud', 'lastPaidOutAmount',
+          'lastPaidOutAtLabel', 'status', 'openedByAgentName', 'openedByAgentCode',
+          'openedByAgentBranch', 'openedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.partnerCode is string && data.partnerCode == partnerCode
+        && data.partnerCode.matches('^PAT-[0-9]{4}-[0-9]{3,}$')
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120
+        && data.businessType in ['Boutik Manje', 'Makèt', 'Famasi', 'Restoran', 'Lòt']
+        && data.ownerFullName is string && data.ownerFullName.size() >= 2 && data.ownerFullName.size() <= 100
+        && data.whatsappPhone is string && data.whatsappPhone.size() >= 4 && data.whatsappPhone.size() <= 30
+        && data.phoneNormalized is string && data.phoneNormalized.size() <= 20
+        && data.addressZone is string && data.addressZone.size() >= 2 && data.addressZone.size() <= 200
+        && data.ownerIdPhotoPreview is string && data.ownerIdPhotoPreview.size() >= 20 && data.ownerIdPhotoPreview.size() <= 350000
+        && data.ownerSignatureDataUrl is string && data.ownerSignatureDataUrl.size() >= 20 && data.ownerSignatureDataUrl.size() <= 200000
+        && data.balanceGoud is number && data.balanceGoud >= 0
+        && data.totalSalesCount is int && data.totalSalesCount >= 0
+        && data.totalSalesVolumeGoud is number && data.totalSalesVolumeGoud >= 0
+        && data.totalPaidOutGoud is number && data.totalPaidOutGoud >= 0
+        && (!('lastPaidOutAmount' in data) || (data.lastPaidOutAmount is number && data.lastPaidOutAmount >= 0))
+        && (!('lastPaidOutAtLabel' in data) || (data.lastPaidOutAtLabel is string && data.lastPaidOutAtLabel.size() <= 60))
+        && data.status in ['Aktif', 'Sispann']
+        && data.openedByAgentName is string && data.openedByAgentName.size() >= 1 && data.openedByAgentName.size() <= 100
+        && data.openedByAgentCode is string && data.openedByAgentCode.size() <= 40
+        && data.openedByAgentBranch is string && data.openedByAgentBranch.size() <= 80
+        && data.openedAtLabel is string && data.openedAtLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /partnerBusinesses/{partnerCode} {
+      allow get, list: if isVerifiedOfficeAgent();
+      allow create: if isVerifiedOfficeAgent()
+        && isValidId(partnerCode)
+        && isValidPartnerBusiness(incoming(), partnerCode)
+        && incoming().balanceGoud == 0
+        && incoming().totalSalesCount == 0
+        && incoming().totalSalesVolumeGoud == 0
+        && incoming().totalPaidOutGoud == 0
+        && incoming().status == 'Aktif'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(partnerCode)
+        && isValidPartnerBusiness(incoming(), partnerCode)
+        && incoming().partnerCode == existing().partnerCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(partnerCode);
+    }
+
+    // 23. Zero-PII Partner POS Directory & Payable Ledger
+    function isValidPartnerDirectoryEntry(data, partnerCode) {
+      return data.keys().hasAll([
+          'partnerCode', 'businessName', 'businessType', 'ownerDisplayName',
+          'addressZone', 'status', 'balanceGoud', 'totalSalesCount',
+          'totalSalesVolumeGoud', 'totalPaidOutGoud', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'partnerCode', 'businessName', 'businessType', 'ownerDisplayName',
+          'addressZone', 'status', 'balanceGoud', 'totalSalesCount',
+          'totalSalesVolumeGoud', 'totalPaidOutGoud', 'lastPaidOutAmount',
+          'lastPaidOutAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.partnerCode is string && data.partnerCode == partnerCode
+        && data.partnerCode.matches('^PAT-[0-9]{4}-[0-9]{3,}$')
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120
+        && data.businessType in ['Boutik Manje', 'Makèt', 'Famasi', 'Restoran', 'Lòt']
+        && data.ownerDisplayName is string && data.ownerDisplayName.size() >= 2 && data.ownerDisplayName.size() <= 100
+        && data.addressZone is string && data.addressZone.size() >= 2 && data.addressZone.size() <= 200
+        && data.status in ['Aktif', 'Sispann']
+        && data.balanceGoud is number && data.balanceGoud >= 0
+        && data.totalSalesCount is int && data.totalSalesCount >= 0
+        && data.totalSalesVolumeGoud is number && data.totalSalesVolumeGoud >= 0
+        && data.totalPaidOutGoud is number && data.totalPaidOutGoud >= 0
+        && (!('lastPaidOutAmount' in data) || (data.lastPaidOutAmount is number && data.lastPaidOutAmount >= 0))
+        && (!('lastPaidOutAtLabel' in data) || (data.lastPaidOutAtLabel is string && data.lastPaidOutAtLabel.size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /partnerDirectory/{partnerCode} {
+      allow get: if isVerifiedUser() && isValidId(partnerCode);
+      allow list: if isVerifiedOfficeAgent();
+      allow create: if isVerifiedOfficeAgent()
+        && isValidId(partnerCode)
+        && isValidPartnerDirectoryEntry(incoming(), partnerCode)
+        && incoming().balanceGoud == 0
+        && incoming().totalSalesCount == 0
+        && incoming().totalSalesVolumeGoud == 0
+        && incoming().totalPaidOutGoud == 0
+        && incoming().status == 'Aktif'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(partnerCode)
+        && isValidPartnerDirectoryEntry(incoming(), partnerCode)
+        && incoming().partnerCode == existing().partnerCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().status == 'Aktif'
+            && incoming().status == 'Aktif'
+            && incoming().balanceGoud > existing().balanceGoud
+            && incoming().totalSalesCount == existing().totalSalesCount + 1
+            && incoming().totalSalesVolumeGoud > existing().totalSalesVolumeGoud
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'balanceGoud', 'totalSalesCount', 'totalSalesVolumeGoud', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(partnerCode);
+    }
+
+    // 24. Achiv Pèmanan Pyès Idantite Kliyan (CIN, Lisans Kondwi, Paspò — Read/List Admin Only)
+    function isValidClientIdArchiveEntry(data, archiveId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'fullName', 'phone', 'idType', 'idNumber',
+          'idPhotoPreview', 'sourceModule', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'clientCode', 'userEmail', 'fullName', 'phone', 'phoneNormalized',
+          'idType', 'idNumber', 'idExpiryDate', 'idVerificationStatus', 'idVerificationNote',
+          'idPhotoPreview', 'selfiePhotoPreview', 'faceVerified', 'faceMatchSummary',
+          'sourceModule', 'sourceRecordId', 'submittedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == archiveId
+        && data.userId is string && isValidId(data.userId)
+        && (!('clientCode' in data) || (data.clientCode is string && data.clientCode.size() <= 24))
+        && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 120))
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() <= 30
+        && (!('phoneNormalized' in data) || (data.phoneNormalized is string && data.phoneNormalized.size() <= 20))
+        && data.idType in ['CIN', 'Lisans Kondwi', 'Paspò']
+        && data.idNumber is string && data.idNumber.size() <= 60
+        && (!('idExpiryDate' in data) || (data.idExpiryDate is string && data.idExpiryDate.size() <= 20))
+        && (!('idVerificationStatus' in data) || data.idVerificationStatus in [
+          'Bon', 'Espire', 'Pa Klè', 'Pa Valid', 'Pa Koresponn', 'Tann Verifikasyon'
+        ])
+        && (!('idVerificationNote' in data) || (data.idVerificationNote is string && data.idVerificationNote.size() <= 400))
+        && data.idPhotoPreview is string && data.idPhotoPreview.size() >= 20 && data.idPhotoPreview.size() <= 350000
+        && (!('selfiePhotoPreview' in data) || (data.selfiePhotoPreview is string && data.selfiePhotoPreview.size() <= 350000))
+        && (!('faceVerified' in data) || data.faceVerified is bool)
+        && (!('faceMatchSummary' in data) || (data.faceMatchSummary is string && data.faceMatchSummary.size() <= 300))
+        && data.sourceModule in ['Demann Prè', 'Ide Biznis', 'Gichè Biwo', 'Kanè Pèsonalize', 'Patnè Biznis', 'Kontra Ajan', 'Sòl Fòtres']
+        && (!('sourceRecordId' in data) || (data.sourceRecordId is string && data.sourceRecordId.size() <= 128))
+        && (!('submittedByEmail' in data) || (data.submittedByEmail is string && data.submittedByEmail.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /adminIdArchive/{archiveId} {
+      allow get: if isValidId(archiveId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(archiveId)
+        && isValidClientIdArchiveEntry(incoming(), archiveId)
+        && (incoming().userId == request.auth.uid || isVerifiedOfficeAgent())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(archiveId)
+        && isValidClientIdArchiveEntry(incoming(), archiveId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || isVerifiedOfficeAgent() || incoming().userId == request.auth.uid);
+      allow delete: if isValidId(archiveId) && isAdmin();
+    }
+
+    // 25. Rejis Depans Reyèl Biwo (Sòti Kès Dinamik — Admin Only)
+    function isValidOfficeExpense(data, expenseId) {
+      return data.keys().hasAll([
+          'id', 'category', 'description', 'amountGoud', 'branch',
+          'dateKey', 'periodSlot', 'recordedBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'category', 'description', 'amountGoud', 'branch',
+          'dateKey', 'periodSlot', 'recordedBy', 'createdAt'
+        ])
+        && data.id is string && data.id == expenseId
+        && data.category in [
+          'Lwaye Biwo',
+          'Kouran / EDH / Jeneratè',
+          'Salè Ajan',
+          'Founiti & Enpresyon',
+          'Transpò & Teren',
+          'Entènèt & Telefòn',
+          'Lòt Depans Reyèl'
+        ]
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 300
+        && data.amountGoud is number && data.amountGoud > 0 && data.amountGoud <= 50000000
+        && data.branch in ['Biwo Delmas 24', 'Biwo Solino', 'Administrasyon']
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.periodSlot in ['00:00 - 08:00', '08:00 - 16:00', '16:00 - 00:00']
+        && data.recordedBy is string && data.recordedBy.size() >= 3 && data.recordedBy.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    match /officeExpenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(expenseId)
+        && isAdmin()
+        && isValidOfficeExpense(incoming(), expenseId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(expenseId) && isAdmin();
+    }
+
+    // 26. Pwogram Espesyal JÈN YO ANVAN (20 Plas Sèlman · >2,000G Kanè -> 1,000G Bonus)
+    function isValidJenYoAnvanEntry(data, entryId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'clientCode', 'fullName', 'age', 'whatsappPhone',
+          'phoneNormalized', 'zone', 'kanneId', 'kanneTitle',
+          'kanneBalanceSnapshot', 'enrollmentSource', 'bonusStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'clientCode', 'fullName', 'age', 'whatsappPhone',
+          'phoneNormalized', 'zone', 'kanneId', 'kanneTitle',
+          'kanneBalanceSnapshot', 'enrollmentSource', 'enrolledByAgentName',
+          'enrolledByAgentCode', 'bonusStatus', 'bonusMethod',
+          'bonusReceiptNumber', 'bonusPaidAtLabel', 'bonusPaidByAgentName',
+          'bonusPaidByAgentCode', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == entryId
+        && data.userId is string && isValidId(data.userId)
+        && data.clientCode is string && data.clientCode.size() <= 24
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.age is int && data.age >= 12 && data.age <= 45
+        && data.whatsappPhone is string && data.whatsappPhone.size() >= 4 && data.whatsappPhone.size() <= 30
+        && data.phoneNormalized is string && data.phoneNormalized.size() <= 20
+        && data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 60
+        && data.kanneId is string && isValidId(data.kanneId)
+        && data.kanneTitle is string && data.kanneTitle.size() >= 2 && data.kanneTitle.size() <= 100
+        && data.kanneBalanceSnapshot is number && data.kanneBalanceSnapshot >= 0
+        && data.enrollmentSource in ['Sit Entènèt', 'Gichè Biwo', 'Gichè Biwo (ajan2026)']
+        && (!('enrolledByAgentName' in data) || (data.enrolledByAgentName is string && data.enrolledByAgentName.size() <= 100))
+        && (!('enrolledByAgentCode' in data) || (data.enrolledByAgentCode is string && data.enrolledByAgentCode.size() <= 40))
+        && data.bonusStatus in ['Ap rasanble', 'Bonus Remèt']
+        && (!('bonusMethod' in data) || data.bonusMethod in ['', 'Kach nan Biwo', 'Kat Debi Fòtres'])
+        && (!('bonusReceiptNumber' in data) || (data.bonusReceiptNumber is string && data.bonusReceiptNumber.size() <= 30))
+        && (!('bonusPaidAtLabel' in data) || (data.bonusPaidAtLabel is string && data.bonusPaidAtLabel.size() <= 60))
+        && (!('bonusPaidByAgentName' in data) || (data.bonusPaidByAgentName is string && data.bonusPaidByAgentName.size() <= 100))
+        && (!('bonusPaidByAgentCode' in data) || (data.bonusPaidByAgentCode is string && data.bonusPaidByAgentCode.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /jenYoAnvan/{entryId} {
+      allow get: if isValidId(entryId) && (
+        (isSignedIn() && (entryId == request.auth.uid || existing().userId == request.auth.uid))
+        || isVerifiedOfficeAgent()
+      );
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidJenYoAnvanEntry(incoming(), entryId)
+        && incoming().bonusStatus == 'Ap rasanble'
+        && (!('bonusMethod' in incoming()) || incoming().bonusMethod == '')
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            entryId == request.auth.uid
+            && incoming().userId == request.auth.uid
+            && incoming().enrollmentSource == 'Sit Entènèt'
+          )
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOfficeAgent()
+        && isValidId(entryId)
+        && isValidJenYoAnvanEntry(incoming(), entryId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().bonusStatus != 'Bonus Remèt'
+          || (
+            'bonusMethod' in incoming()
+            && incoming().bonusMethod in ['Kach nan Biwo', 'Kat Debi Fòtres']
+            && 'bonusReceiptNumber' in incoming()
+            && incoming().bonusReceiptNumber.size() >= 4
+          )
+        );
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // 27. Sistèm Lis Nwa (Blacklist Otomatik & Manyèl + Regilarizasyon / Randevou Biwo)
+    function isValidBlacklistEntry(data, entryId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'clientCode', 'fullName', 'idNumber', 'idNumberNormalized',
+          'phone', 'phoneNormalized', 'debtAmountGoud', 'reason', 'source',
+          'status', 'addedByName', 'addedByCode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'clientCode', 'fullName', 'idNumber', 'idNumberNormalized',
+          'phone', 'phoneNormalized', 'debtAmountGoud', 'reason', 'source',
+          'status', 'addedByName', 'addedByCode', 'resolvedAtLabel', 'resolvedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == entryId
+        && data.userId is string && (data.userId == '' || isValidId(data.userId))
+        && data.clientCode is string && data.clientCode.size() <= 24
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.idNumber is string && data.idNumber.size() >= 1 && data.idNumber.size() <= 60
+        && data.idNumberNormalized is string && data.idNumberNormalized.size() <= 60
+        && data.phone is string && data.phone.size() <= 30
+        && data.phoneNormalized is string && data.phoneNormalized.size() <= 20
+        && data.debtAmountGoud is number && data.debtAmountGoud >= 0
+        && data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 500
+        && data.source in ['otomatik_reta', 'manyel_ajan']
+        && data.status in ['Aktif', 'Regilarize']
+        && data.addedByName is string && data.addedByName.size() >= 1 && data.addedByName.size() <= 100
+        && data.addedByCode is string && data.addedByCode.size() <= 40
+        && (!('resolvedAtLabel' in data) || (data.resolvedAtLabel is string && data.resolvedAtLabel.size() <= 60))
+        && (!('resolvedByName' in data) || (data.resolvedByName is string && data.resolvedByName.size() <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /blacklistEntries/{entryId} {
+      allow get: if isValidId(entryId) && (
+        isVerifiedOfficeAgent()
+        || (isSignedIn() && existing().userId != '' && existing().userId == request.auth.uid)
+      );
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedOfficeAgent()
+        && isValidId(entryId)
+        && isValidBlacklistEntry(incoming(), entryId)
+        && incoming().status == 'Aktif'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOfficeAgent()
+        && isValidId(entryId)
+        && isValidBlacklistEntry(incoming(), entryId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'debtAmountGoud', 'reason', 'resolvedAtLabel', 'resolvedByName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    function isValidBlacklistLookupEntry(data, lookupKey) {
+      return data.keys().hasAll([
+          'lookupKey', 'entryId', 'kind', 'active', 'debtAmountGoud',
+          'reasonSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'lookupKey', 'entryId', 'kind', 'active', 'debtAmountGoud',
+          'reasonSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.lookupKey is string && data.lookupKey == lookupKey
+        && data.entryId is string && data.entryId.size() >= 1 && data.entryId.size() <= 128
+        && data.kind in ['id', 'phone']
+        && data.active is bool
+        && data.debtAmountGoud is number && data.debtAmountGoud >= 0
+        && data.reasonSummary is string && data.reasonSummary.size() <= 180
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /blacklistLookup/{lookupKey} {
+      allow get: if isVerifiedUser() && isValidId(lookupKey);
+      allow list: if false;
+      allow create: if isVerifiedOfficeAgent()
+        && isValidId(lookupKey)
+        && isValidBlacklistLookupEntry(incoming(), lookupKey)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOfficeAgent()
+        && isValidId(lookupKey)
+        && isValidBlacklistLookupEntry(incoming(), lookupKey)
+        && incoming().lookupKey == existing().lookupKey
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(lookupKey) && isAdmin();
+    }
+
+    function isValidBlacklistAppointment(data, appointmentId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'blacklistEntryId', 'fullName', 'phone', 'phoneNormalized',
+          'dossierOrCin', 'appointmentDate', 'appointmentTime', 'preferredBranch',
+          'note', 'status', 'handledByAgentName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'blacklistEntryId', 'fullName', 'phone', 'phoneNormalized',
+          'dossierOrCin', 'appointmentDate', 'appointmentTime', 'preferredBranch',
+          'note', 'status', 'handledByAgentName', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == appointmentId
+        && data.userId is string && isValidId(data.userId)
+        && data.blacklistEntryId is string && (data.blacklistEntryId == '' || isValidId(data.blacklistEntryId))
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 30
+        && data.phoneNormalized is string && data.phoneNormalized.size() <= 20
+        && data.dossierOrCin is string && data.dossierOrCin.size() >= 3 && data.dossierOrCin.size() <= 60
+        && data.appointmentDate is string && data.appointmentDate.size() == 10 && data.appointmentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.appointmentTime is string && data.appointmentTime.size() >= 1 && data.appointmentTime.size() <= 20
+        && data.preferredBranch in ['Biwo Delmas 24', 'Biwo Solino']
+        && data.note is string && data.note.size() <= 300
+        && data.status in ['Konfime', 'Fini', 'Anile']
+        && data.handledByAgentName is string && data.handledByAgentName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /blacklistAppointments/{appointmentId} {
+      allow get: if isValidId(appointmentId) && (
+        isVerifiedOfficeAgent()
+        || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(appointmentId)
+        && isValidBlacklistAppointment(incoming(), appointmentId)
+        && (incoming().userId == request.auth.uid || isVerifiedOfficeAgent())
+        && incoming().status == 'Konfime'
+        && incoming().handledByAgentName == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOfficeAgent()
+        && isValidId(appointmentId)
+        && isValidBlacklistAppointment(incoming(), appointmentId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'handledByAgentName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(appointmentId) && isAdmin();
+    }
+
+    // 29. Baz Achiv Biwo (Foto Resi Tranzaksyon MonCash & Natcash + Foto Ankèt Teren — Pa Janm Efase)
+    function isValidOfficeReceiptArchiveEntry(data, archiveId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'fullName', 'phone', 'loanCode', 'paymentMethod',
+          'transactionCode', 'amountGoud', 'receiptPhotoPreview', 'sourceModule',
+          'paymentDateLabel', 'paymentTimeLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'clientCode', 'fullName', 'phone', 'phoneNormalized',
+          'loanCode', 'paymentMethod', 'transactionCode', 'amountGoud',
+          'receiptPhotoPreview', 'sourceModule', 'sourceRecordId',
+          'paymentDateLabel', 'paymentTimeLabel', 'submittedByEmail',
+          'housePhotoPreview', 'businessPhotoPreview', 'fieldAgentCode',
+          'fieldAgentZone', 'fieldHomeAddress', 'fieldBusinessAddress',
+          'fieldRecommendation', 'createdAt', 'updatedAt'
+        ])
+        && data.id == archiveId
+        && data.userId is string && isValidId(data.userId)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.paymentMethod in ['MonCash', 'Natcash']
+        && data.amountGoud is number && data.amountGoud >= 0
+        && data.receiptPhotoPreview is string && data.receiptPhotoPreview.size() <= 350000
+        && (data.receiptPhotoPreview.size() >= 20 || (data.sourceModule == 'Ankèt Teren' && 'housePhotoPreview' in data && data.housePhotoPreview is string && data.housePhotoPreview.size() >= 20))
+        && data.sourceModule in ['Demann Prè', 'Ide Biznis', 'Tournoi du Savoir', 'Fidelite', 'Ankèt Teren']
+        && (!('housePhotoPreview' in data) || (data.housePhotoPreview is string && data.housePhotoPreview.size() <= 350000))
+        && (!('businessPhotoPreview' in data) || (data.businessPhotoPreview is string && data.businessPhotoPreview.size() <= 350000))
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    match /officeReceiptArchive/{archiveId} {
+      allow get: if isValidId(archiveId) && isVerifiedOfficeAgent();
+      allow list: if isVerifiedOfficeAgent();
+      allow create: if isVerifiedUser()
+        && isValidId(archiveId)
+        && isValidOfficeReceiptArchiveEntry(incoming(), archiveId)
+        && (incoming().userId == request.auth.uid || isVerifiedOfficeAgent())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(archiveId)
+        && isValidOfficeReceiptArchiveEntry(incoming(), archiveId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || isVerifiedOfficeAgent() || incoming().userId == request.auth.uid);
+      allow delete: if isValidId(archiveId) && isAdmin();
+    }
+
+    // 30. Espas Jwèt Fòtres (Gift Claims & Immutable 1-Game-Per-Registration Play Lock)
+    function isValidGameGiftClaim(data, claimId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'clientCode', 'fullName', 'phone', 'gameId', 'gameName',
+          'sourceRegistrationId', 'giftCode', 'rewardType', 'rewardLabel',
+          'cashValueGoud', 'status', 'adminNote', 'verifiedByAdmin', 'playedAtLabel',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'clientCode', 'fullName', 'phone', 'gameId', 'gameName',
+          'sourceRegistrationId', 'giftCode', 'rewardType', 'rewardLabel',
+          'cashValueGoud', 'status', 'adminNote', 'verifiedByAdmin',
+          'verifiedAtLabel', 'playedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == claimId
+        && data.userId is string && isValidId(data.userId)
+        && data.clientCode is string && data.clientCode.size() <= 24
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() <= 30
+        && data.gameId in ['wou_chans', 'kat_grate', 'bwat_kado', 'defi_konesans']
+        && data.gameName is string && data.gameName.size() >= 2 && data.gameName.size() <= 60
+        && data.sourceRegistrationId is string && isValidId(data.sourceRegistrationId)
+        && data.giftCode is string && data.giftCode.size() >= 6 && data.giftCode.size() <= 20 && data.giftCode.matches('^KADO-[0-9]{4,6}$')
+        && data.rewardType in [
+          'cash_10000', 'cash_5000', 'bonus_epay_1000',
+          'free_registration', 'interest_10pct_off', 'tourney_ticket'
+        ]
+        && data.rewardLabel is string && data.rewardLabel.size() >= 2 && data.rewardLabel.size() <= 120
+        && data.cashValueGoud is number && data.cashValueGoud >= 0 && data.cashValueGoud <= 10000
+        && data.status in ['⏳ Tann Verifikasyon 24h', '✅ Valide & Kado Voye', '❌ Rejte']
+        && data.adminNote is string && data.adminNote.size() <= 400
+        && data.verifiedByAdmin is string && data.verifiedByAdmin.size() <= 100
+        && (!('verifiedAtLabel' in data) || (data.verifiedAtLabel is string && data.verifiedAtLabel.size() <= 60))
+        && data.playedAtLabel is string && data.playedAtLabel.size() >= 2 && data.playedAtLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /gameGiftClaims/{claimId} {
+      allow get: if isValidId(claimId) && (
+        isAdmin()
+        || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(claimId)
+        && isValidGameGiftClaim(incoming(), claimId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == '⏳ Tann Verifikasyon 24h'
+        && incoming().adminNote == ''
+        && incoming().verifiedByAdmin == ''
+        && !('verifiedAtLabel' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(claimId)
+        && isValidGameGiftClaim(incoming(), claimId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().sourceRegistrationId == existing().sourceRegistrationId
+        && incoming().giftCode == existing().giftCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == '⏳ Tann Verifikasyon 24h'
+        && incoming().status in ['✅ Valide & Kado Voye', '❌ Rejte']
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNote', 'verifiedByAdmin', 'verifiedAtLabel', 'updatedAt'
+        ]);
+      allow delete: if isValidId(claimId) && isAdmin();
+    }
+
+    function isValidRegisteredGamePlay(data, playKey) {
+      return data.keys().hasAll([
+          'playKey', 'userId', 'gameId', 'gameName', 'sourceRegistrationId',
+          'rewardType', 'rewardLabel', 'giftCode', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'playKey', 'userId', 'gameId', 'gameName', 'sourceRegistrationId',
+          'rewardType', 'rewardLabel', 'giftCode', 'createdAt'
+        ])
+        && data.playKey is string && data.playKey == playKey
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.gameId in ['wou_chans', 'kat_grate', 'bwat_kado', 'defi_konesans']
+        && data.gameName is string && data.gameName.size() >= 2 && data.gameName.size() <= 60
+        && data.sourceRegistrationId is string && data.sourceRegistrationId.size() >= 1 && data.sourceRegistrationId.size() <= 128
+        && data.rewardType in [
+          'cash_10000', 'cash_5000', 'bonus_epay_1000',
+          'free_registration', 'interest_10pct_off', 'tourney_ticket', 'good_luck'
+        ]
+        && data.rewardLabel is string && data.rewardLabel.size() >= 2 && data.rewardLabel.size() <= 120
+        && data.giftCode is string && data.giftCode.size() <= 20
+        && data.createdAt is timestamp;
+    }
+
+    match /registeredGamePlays/{playKey} {
+      allow get: if isValidId(playKey) && (
+        isAdmin()
+        || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(playKey)
+        && isValidRegisteredGamePlay(incoming(), playKey)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(playKey) && isAdmin();
+    }
+
+    // 31. Sòl Fòtres (Gratis Pou Antre) — Zero-PII Seat Occupancy Locks & Seat #1 Silent Ledger
+    function isValidSolSeatLock(data, seatId) {
+      return data.keys().hasAll(['id', 'planId', 'groupNumber', 'seatNumber', 'taken', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'planId', 'groupNumber', 'seatNumber', 'taken',
+          'daysPaidCount', 'totalPaidGoud', 'lastPaymentDateKey', 'lastPaymentAtLabel', 'updatedAt'
+        ])
+        && data.id is string && data.id == seatId
+        && data.planId in ['sol_100', 'sol_150', 'sol_250', 'sol_500', 'sol_1000']
+        && data.groupNumber is int && data.groupNumber >= 1 && data.groupNumber <= 100
+        && data.seatNumber is int && data.seatNumber >= 1 && data.seatNumber <= 15
+        && data.taken is bool
+        && (!('daysPaidCount' in data) || (data.daysPaidCount is int && data.daysPaidCount >= 0))
+        && (!('totalPaidGoud' in data) || (data.totalPaidGoud is number && data.totalPaidGoud >= 0))
+        && (!('lastPaymentDateKey' in data) || (data.lastPaymentDateKey is string && data.lastPaymentDateKey.size() <= 20))
+        && (!('lastPaymentAtLabel' in data) || (data.lastPaymentAtLabel is string && data.lastPaymentAtLabel.size() <= 60))
+        && data.updatedAt is timestamp;
+    }
+
+    match /solSeatLocks/{seatId} {
+      allow get: if isValidId(seatId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(seatId)
+        && isValidSolSeatLock(incoming(), seatId)
+        && incoming().taken == true
+        && (isAdmin() || incoming().seatNumber >= 2)
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(seatId)
+        && isValidSolSeatLock(incoming(), seatId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(seatId) && isAdmin();
+    }
+
+    // 32. Sòl Fòtres Memberships (15 Seats, Verified ID & Face, Admin-Only Defaulter Delete)
+    function isValidSolMembership(data, membershipId) {
+      return data.keys().hasAll([
+          'id', 'planId', 'groupNumber', 'seatNumber', 'dailyAmountGoud', 'netPayoutGoud',
+          'userId', 'clientCode', 'fullName', 'phone', 'phoneNormalized',
+          'businessAddress', 'guarantorName', 'idType', 'idNumber',
+          'idPhotoPreview', 'facePhotoPreview', 'idVerificationStatus', 'faceVerified',
+          'daysPaidCount', 'totalPaidGoud', 'lastPaymentDateKey', 'lastPaymentAtLabel',
+          'enrolledByType', 'enrolledByName', 'status', 'joinedDateKey', 'joinedAtMs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'planId', 'groupNumber', 'seatNumber', 'dailyAmountGoud', 'netPayoutGoud',
+          'userId', 'clientCode', 'fullName', 'phone', 'phoneNormalized',
+          'businessAddress', 'guarantorName', 'idType', 'idNumber',
+          'idPhotoPreview', 'facePhotoPreview', 'idVerificationStatus', 'faceVerified',
+          'daysPaidCount', 'totalPaidGoud', 'lastPaymentDateKey', 'lastPaymentAtLabel',
+          'enrolledByType', 'enrolledByName', 'enrolledByAgentCode', 'status', 'joinedDateKey', 'joinedAtMs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == membershipId
+        && data.planId in ['sol_100', 'sol_150', 'sol_250', 'sol_500', 'sol_1000']
+        && data.groupNumber is int && data.groupNumber >= 1 && data.groupNumber <= 100
+        && data.seatNumber is int && data.seatNumber >= 2 && data.seatNumber <= 15
+        && data.dailyAmountGoud is number && data.dailyAmountGoud >= 100 && data.dailyAmountGoud <= 1000
+        && data.netPayoutGoud is number && data.netPayoutGoud >= 1000 && data.netPayoutGoud <= 200000
+        && data.userId is string && isValidId(data.userId)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.idType in ['CIN', 'Lisans Kondwi', 'Paspò']
+        && data.idPhotoPreview is string && data.idPhotoPreview.size() >= 20 && data.idPhotoPreview.size() <= 350000
+        && data.facePhotoPreview is string && data.facePhotoPreview.size() >= 20 && data.facePhotoPreview.size() <= 350000
+        && data.faceVerified == true
+        && data.daysPaidCount is int && data.daysPaidCount >= 0 && data.daysPaidCount <= 100
+        && data.totalPaidGoud is number && data.totalPaidGoud >= 0
+        && data.enrolledByType in ['Kliyan Sou Sit', 'Ajan Biwo']
+        && data.status in ['Aktif', 'Touche']
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    match /solMemberships/{membershipId} {
+      allow get: if isValidId(membershipId) && (
+        isVerifiedOfficeAgent()
+        || (isVerifiedUser() && existing().userId == request.auth.uid)
+      );
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(membershipId)
+        && isValidSolMembership(incoming(), membershipId)
+        && (isVerifiedOfficeAgent() || incoming().userId == request.auth.uid)
+        && incoming().daysPaidCount == 0
+        && incoming().totalPaidGoud == 0
+        && incoming().status == 'Aktif'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOfficeAgent()
+        && isValidId(membershipId)
+        && isValidSolMembership(incoming(), membershipId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'daysPaidCount', 'totalPaidGoud', 'lastPaymentDateKey', 'lastPaymentAtLabel', 'status', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(membershipId) && isAdmin();
+    }
+
+    // 33. Sòl Fòtres Daily Payments Ledger
+    function isValidSolPayment(data, paymentId) {
+      return data.keys().hasAll([
+          'id', 'membershipId', 'planId', 'seatNumber', 'userId', 'fullName',
+          'phone', 'amountGoud', 'paymentMethod', 'dateKey', 'paidAtLabel',
+          'recordedBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'membershipId', 'planId', 'seatNumber', 'userId', 'fullName',
+          'phone', 'amountGoud', 'paymentMethod', 'dateKey', 'paidAtLabel',
+          'recordedBy', 'recordedByCode', 'createdAt'
+        ])
+        && data.id is string && data.id == paymentId
+        && data.membershipId is string && isValidId(data.membershipId)
+        && data.planId in ['sol_100', 'sol_150', 'sol_250', 'sol_500', 'sol_1000']
+        && data.seatNumber is int && data.seatNumber >= 1 && data.seatNumber <= 15
+        && data.userId is string && isValidId(data.userId)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() <= 30
+        && data.amountGoud is number && data.amountGoud > 0 && data.amountGoud <= 10000
+        && data.paymentMethod in ['Biwo Delmas 24', 'Biwo Solino', 'MonCash', 'Natcash']
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.paidAtLabel is string && data.paidAtLabel.size() >= 2 && data.paidAtLabel.size() <= 60
+        && data.recordedBy is string && data.recordedBy.size() >= 1 && data.recordedBy.size() <= 100
+        && (!('recordedByCode' in data) || (data.recordedByCode is string && data.recordedByCode.size() <= 40))
+        && data.createdAt is timestamp;
+    }
+
+    match /solPayments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isVerifiedOfficeAgent()
+        || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedOfficeAgent()
+        && isValidId(paymentId)
+        && isValidSolPayment(incoming(), paymentId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    // 34. Sovgad Otomatik nan Nwaj (Cloud Backups — Admin Only, Zero Local File Export)
+    function isValidCloudBackupRecord(data, backupId) {
+      return data.keys().hasAll([
+          'id', 'dateKey', 'dateLabel', 'timeLabel', 'trigger',
+          'totalClients', 'totalLoans', 'totalPayments', 'totalKanne',
+          'totalSolMemberships', 'totalSolPayments', 'totalReceiptArchive',
+          'summaryJson', 'createdByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'dateKey', 'dateLabel', 'timeLabel', 'trigger',
+          'totalClients', 'totalLoans', 'totalPayments', 'totalKanne',
+          'totalSolMemberships', 'totalSolPayments', 'totalReceiptArchive',
+          'summaryJson', 'createdByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == backupId
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.dateLabel is string && data.dateLabel.size() >= 2 && data.dateLabel.size() <= 60
+        && data.timeLabel is string && data.timeLabel.size() >= 2 && data.timeLabel.size() <= 40
+        && data.trigger in ['nightly_auto', 'manual_admin']
+        && data.totalClients is int && data.totalClients >= 0
+        && data.totalLoans is int && data.totalLoans >= 0
+        && data.totalPayments is int && data.totalPayments >= 0
+        && data.totalKanne is int && data.totalKanne >= 0
+        && data.totalSolMemberships is int && data.totalSolMemberships >= 0
+        && data.totalSolPayments is int && data.totalSolPayments >= 0
+        && data.totalReceiptArchive is int && data.totalReceiptArchive >= 0
+        && data.summaryJson is string && data.summaryJson.size() >= 2 && data.summaryJson.size() <= 45000
+        && data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /cloudBackups/{backupId} {
+      allow get: if isValidId(backupId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(backupId)
+        && isValidCloudBackupRecord(incoming(), backupId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(backupId)
+        && isValidCloudBackupRecord(incoming(), backupId)
+        && incoming().id == existing().id
+        && (incoming().createdAt == existing().createdAt || incoming().createdAt == request.time)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(backupId) && isAdmin();
+    }
+
+    // 35. Jesyon Ajan Otorize (Aksè Gmail — Admin Only Write, Personal FullName Private)
+    function isValidAuthorizedAgent(data, agentId) {
+      return data.keys().hasAll([
+          'id', 'fullName', 'email', 'emailNormalized', 'agentCode',
+          'zone', 'role', 'active', 'addedByEmail', 'createdAtLabel',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'fullName', 'email', 'emailNormalized', 'agentCode',
+          'zone', 'role', 'phone', 'phoneNormalized', 'active',
+          'addedByEmail', 'createdAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == agentId
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 140
+        && data.emailNormalized is string && data.emailNormalized.size() >= 3 && data.emailNormalized.size() <= 140
+        && data.agentCode is string && data.agentCode.size() >= 2 && data.agentCode.size() <= 40
+        && data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 80
+        && data.role in ['Kesye Biwo', 'Anketè Teren', 'Toulede']
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('phoneNormalized' in data) || (data.phoneNormalized is string && data.phoneNormalized.size() <= 20))
+        && data.active is bool
+        && data.addedByEmail is string && data.addedByEmail.size() <= 140
+        && data.createdAtLabel is string && data.createdAtLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /authorizedAgents/{agentId} {
+      allow get: if isValidId(agentId) && (
+        isAdmin()
+        || (isVerifiedUser() && 'email' in request.auth.token && request.auth.token.email is string && existing().emailNormalized == request.auth.token.email.lower())
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && 'email' in request.auth.token && request.auth.token.email is string && resource.data.emailNormalized == request.auth.token.email.lower());
+      allow create: if isAdmin()
+        && isValidId(agentId)
+        && isValidAuthorizedAgent(incoming(), agentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(agentId)
+        && isValidAuthorizedAgent(incoming(), agentId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(agentId) && isAdmin();
+    }
+
+    // 36. Sistèm Jackpot Fòtres (3 Nivo — Antre Sik & Ganyan)
+    function isValidJackpotCycleEntry(data, entryId) {
+      return data.keys().hasAll([
+          'id', 'cycleNumber', 'userId', 'clientCode', 'fullName',
+          'phone', 'amountGoud', 'sourceService', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'cycleNumber', 'userId', 'clientCode', 'fullName',
+          'phone', 'amountGoud', 'sourceService', 'createdAt'
+        ])
+        && data.id is string && data.id == entryId
+        && data.cycleNumber is int && data.cycleNumber >= 1
+        && data.userId is string && isValidId(data.userId)
+        && data.clientCode is string && data.clientCode.size() <= 24
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() <= 30
+        && data.amountGoud is number && data.amountGoud > 0
+        && data.sourceService is string && data.sourceService.size() >= 1 && data.sourceService.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    match /jackpotCycleEntries/{entryId} {
+      allow get: if isValidId(entryId) && (
+        isVerifiedOfficeAgent()
+        || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isVerifiedOfficeAgent() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidJackpotCycleEntry(incoming(), entryId)
+        && (isVerifiedOfficeAgent() || incoming().userId == request.auth.uid)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    function isValidJackpotWinnerRecord(data, winnerId) {
+      return data.keys().hasAll([
+          'id', 'cycleNumber', 'tier', 'prizeGoud', 'userId',
+          'clientCode', 'fullName', 'phone', 'sourceService',
+          'payoutStatus', 'drawnAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'cycleNumber', 'tier', 'prizeGoud', 'userId',
+          'clientCode', 'fullName', 'phone', 'sourceService',
+          'payoutStatus', 'drawnAtLabel', 'paidAtLabel', 'paidByAdmin',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == winnerId
+        && data.cycleNumber is int && data.cycleNumber >= 1
+        && data.tier in ['MAX', 'SILVER', 'BRONZE']
+        && data.prizeGoud in [10000, 5000, 2000]
+        && data.userId is string && isValidId(data.userId)
+        && data.clientCode is string && data.clientCode.size() <= 24
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() <= 30
+        && data.sourceService is string && data.sourceService.size() >= 1 && data.sourceService.size() <= 80
+        && data.payoutStatus in ['Tann Pèman Biwo', 'Peye']
+        && data.drawnAtLabel is string && data.drawnAtLabel.size() <= 60
+        && (!('paidAtLabel' in data) || (data.paidAtLabel is string && data.paidAtLabel.size() <= 60))
+        && (!('paidByAdmin' in data) || (data.paidByAdmin is string && data.paidByAdmin.size() <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /jackpotWinners/{winnerId} {
+      allow get: if isValidId(winnerId) && (
+        isAdmin()
+        || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(winnerId)
+        && isValidJackpotWinnerRecord(incoming(), winnerId)
+        && incoming().payoutStatus == 'Tann Pèman Biwo'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(winnerId)
+        && isValidJackpotWinnerRecord(incoming(), winnerId)
+        && incoming().id == existing().id
+        && incoming().cycleNumber == existing().cycleNumber
+        && incoming().tier == existing().tier
+        && incoming().prizeGoud == existing().prizeGoud
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'payoutStatus', 'paidAtLabel', 'paidByAdmin', 'updatedAt'
+        ]);
+      allow delete: if isValidId(winnerId) && isAdmin();
+    }
+
+    // 37. Kont Ajan Siprime & Bloke (Direction Administration Only Write, Self-Read for Instant Disconnect)
+    function isValidBlockedAgent(data, blockId) {
+      return data.keys().hasAll([
+          'id', 'email', 'emailNormalized', 'agentCode', 'fullName',
+          'zone', 'role', 'blockedByEmail', 'blockedAtLabel', 'reason',
+          'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'emailNormalized', 'agentCode', 'fullName',
+          'zone', 'role', 'phone', 'agentUid', 'blockedByEmail',
+          'blockedAtLabel', 'reason', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == blockId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 140
+        && data.emailNormalized is string && data.emailNormalized.size() >= 3 && data.emailNormalized.size() <= 140
+        && data.agentCode is string && data.agentCode.size() >= 2 && data.agentCode.size() <= 40
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 80
+        && data.role in ['Kesye Biwo', 'Anketè Teren', 'Toulede']
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('agentUid' in data) || (data.agentUid is string && data.agentUid.size() <= 128))
+        && data.blockedByEmail is string && data.blockedByEmail.size() <= 140
+        && data.blockedAtLabel is string && data.blockedAtLabel.size() <= 60
+        && data.reason is string && data.reason.size() <= 300
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /blockedAgents/{blockId} {
+      allow get: if isValidId(blockId) && (
+        isAdmin()
+        || (isVerifiedUser() && 'email' in request.auth.token && request.auth.token.email is string && existing().emailNormalized == request.auth.token.email.lower())
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && 'email' in request.auth.token && request.auth.token.email is string && resource.data.emailNormalized == request.auth.token.email.lower());
+      allow create: if isAdmin()
+        && isValidId(blockId)
+        && isValidBlockedAgent(incoming(), blockId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(blockId)
+        && isValidBlockedAgent(incoming(), blockId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(blockId) && isAdmin();
+    }
+
+    // 38. Prezans An Dirèk Ajan yo (Real-time Workspace Online Heartbeat, Admin-Only List)
+    function isValidAgentPresence(data, agentUid) {
+      return data.keys().hasAll([
+          'uid', 'emailNormalized', 'agentCode', 'zone', 'role',
+          'online', 'lastSeenMs', 'lastSeenLabel', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'emailNormalized', 'agentCode', 'authorizedAgentDocId',
+          'zone', 'role', 'online', 'connectedAtMs', 'connectedAtLabel',
+          'lastSeenMs', 'lastSeenLabel', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == agentUid
+        && data.emailNormalized is string && data.emailNormalized.size() >= 3 && data.emailNormalized.size() <= 140
+        && data.agentCode is string && data.agentCode.size() >= 2 && data.agentCode.size() <= 40
+        && (!('authorizedAgentDocId' in data) || (data.authorizedAgentDocId is string && data.authorizedAgentDocId.size() <= 128))
+        && data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 80
+        && data.role in ['Kesye Biwo', 'Anketè Teren', 'Toulede']
+        && data.online is bool
+        && (!('connectedAtMs' in data) || (data.connectedAtMs is number && data.connectedAtMs >= 0))
+        && (!('connectedAtLabel' in data) || (data.connectedAtLabel is string && data.connectedAtLabel.size() <= 60))
+        && data.lastSeenMs is number && data.lastSeenMs >= 0
+        && data.lastSeenLabel is string && data.lastSeenLabel.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    match /agentPresence/{agentUid} {
+      allow get: if isValidId(agentUid) && (isAdmin() || isOwner(agentUid));
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(agentUid)
+        && isOwner(agentUid)
+        && isValidAgentPresence(incoming(), agentUid)
+        && (
+          isAdmin()
+          || (
+            'authorizedAgentDocId' in incoming()
+            && isValidId(incoming().authorizedAgentDocId)
+            && 'email' in request.auth.token
+            && request.auth.token.email is string
+            && exists(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId))
+            && get(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId)).data.active == true
+            && get(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId)).data.emailNormalized == request.auth.token.email.lower()
+          )
+        )
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(agentUid)
+        && isOwner(agentUid)
+        && isValidAgentPresence(incoming(), agentUid)
+        && (
+          isAdmin()
+          || (
+            'authorizedAgentDocId' in incoming()
+            && isValidId(incoming().authorizedAgentDocId)
+            && 'email' in request.auth.token
+            && request.auth.token.email is string
+            && exists(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId))
+            && get(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId)).data.active == true
+            && get(/databases/$(database)/documents/authorizedAgents/$(incoming().authorizedAgentDocId)).data.emailNormalized == request.auth.token.email.lower()
+          )
+        )
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(agentUid) && (isAdmin() || isOwner(agentUid));
+    }
+
+    // 39. Achiv & Sòvgad Dosye Biwo (Role-Segregated Cloud Backups for Physical Dossiers)
+    function isValidOfficeDossierBackup(data, dossierId) {
+      return data.keys().hasAll([
+          'id', 'dossierCategory', 'dossierNumber', 'fullName', 'cinOrNif',
+          'phone', 'address', 'serviceOrLoanType', 'amountGoud', 'documentPhotoUrl',
+          'notes', 'recordedByUid', 'recordedByCode', 'recordedByRole', 'recordedByZone',
+          'dateLabel', 'timeLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'dossierCategory', 'dossierNumber', 'fullName', 'cinOrNif',
+          'phone', 'phoneNormalized', 'address', 'serviceOrLoanType', 'amountGoud',
+          'gpsLocation', 'fieldEvaluationSummary', 'documentPhotoUrl',
+          'extraPhoto2Url', 'extraPhoto3Url', 'notes',
+          'recordedByUid', 'recordedByCode', 'recordedByRole', 'recordedByZone',
+          'dateLabel', 'timeLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == dossierId
+        && data.dossierCategory in ['kesye_biwo', 'anket_teren']
+        && data.dossierNumber is string && data.dossierNumber.size() >= 1 && data.dossierNumber.size() <= 60
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.cinOrNif is string && data.cinOrNif.size() <= 60
+        && data.phone is string && data.phone.size() <= 30
+        && (!('phoneNormalized' in data) || (data.phoneNormalized is string && data.phoneNormalized.size() <= 20))
+        && data.address is string && data.address.size() <= 220
+        && data.serviceOrLoanType is string && data.serviceOrLoanType.size() <= 120
+        && data.amountGoud is number && data.amountGoud >= 0 && data.amountGoud <= 500000000
+        && (!('gpsLocation' in data) || (data.gpsLocation is string && data.gpsLocation.size() <= 100))
+        && (!('fieldEvaluationSummary' in data) || (data.fieldEvaluationSummary is string && data.fieldEvaluationSummary.size() <= 500))
+        && data.documentPhotoUrl is string && data.documentPhotoUrl.size() <= 260000
+        && (!('extraPhoto2Url' in data) || (data.extraPhoto2Url is string && data.extraPhoto2Url.size() <= 260000))
+        && (!('extraPhoto3Url' in data) || (data.extraPhoto3Url is string && data.extraPhoto3Url.size() <= 260000))
+        && data.notes is string && data.notes.size() <= 600
+        && data.recordedByUid is string && isValidId(data.recordedByUid)
+        && data.recordedByCode is string && data.recordedByCode.size() >= 1 && data.recordedByCode.size() <= 40
+        && data.recordedByRole in ['Kesye Biwo', 'Anketè Teren', 'Toulede', 'Admin']
+        && data.recordedByZone is string && data.recordedByZone.size() <= 80
+        && data.dateLabel is string && data.dateLabel.size() <= 40
+        && data.timeLabel is string && data.timeLabel.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /officeDossierBackups/{dossierId} {
+      allow get: if isValidId(dossierId) && (
+        isAdmin()
+        || (hasAgentRole(['Kesye Biwo', 'Toulede']) && existing().dossierCategory == 'kesye_biwo')
+        || (hasAgentRole(['Anketè Teren', 'Toulede']) && existing().dossierCategory == 'anket_teren')
+      );
+      allow list: if isAdmin()
+        || (hasAgentRole(['Kesye Biwo', 'Toulede']) && resource.data.dossierCategory == 'kesye_biwo')
+        || (hasAgentRole(['Anketè Teren', 'Toulede']) && resource.data.dossierCategory == 'anket_teren');
+      allow create: if isValidId(dossierId)
+        && isValidOfficeDossierBackup(incoming(), dossierId)
+        && incoming().recordedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (hasAgentRole(['Kesye Biwo', 'Toulede']) && incoming().dossierCategory == 'kesye_biwo')
+          || (hasAgentRole(['Anketè Teren', 'Toulede']) && incoming().dossierCategory == 'anket_teren')
+        );
+      allow update: if isValidId(dossierId)
+        && isValidOfficeDossierBackup(incoming(), dossierId)
+        && incoming().id == existing().id
+        && incoming().dossierCategory == existing().dossierCategory
+        && incoming().recordedByUid == existing().recordedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (hasAgentRole(['Kesye Biwo', 'Toulede']) && existing().dossierCategory == 'kesye_biwo')
+          || (hasAgentRole(['Anketè Teren', 'Toulede']) && existing().dossierCategory == 'anket_teren')
+        );
+      allow delete: if isValidId(dossierId) && isAdmin();
+    }
+
+    // 40. Sòl Rezo & Gwoup Solidarite (100% Transparan — Pa Gen Plas Anonim)
+    function isValidSolidarityGroupCodeLookup(data, code) {
+      return data.keys().hasAll([
+          'inviteCode', 'groupId', 'groupName', 'leaderName',
+          'contributionAmountGoud', 'maxMembers', 'status', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'inviteCode', 'groupId', 'groupName', 'leaderName',
+          'contributionAmountGoud', 'maxMembers', 'status', 'updatedAt'
+        ])
+        && data.inviteCode is string && data.inviteCode == code
+        && data.groupId is string && data.groupId.size() >= 1 && data.groupId.size() <= 128
+        && data.groupName is string && data.groupName.size() >= 2 && data.groupName.size() <= 100
+        && data.leaderName is string && data.leaderName.size() >= 2 && data.leaderName.size() <= 100
+        && data.contributionAmountGoud is number && data.contributionAmountGoud >= 50 && data.contributionAmountGoud <= 1000000
+        && data.maxMembers is int && data.maxMembers >= 2 && data.maxMembers <= 50
+        && data.status in ['Aktif', 'Konplete']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSolidarityGroup(data, groupId) {
+      return data.keys().hasAll([
+          'id', 'inviteCode', 'groupName', 'leaderName', 'leaderUserId',
+          'contributionAmountGoud', 'frequencyLabel', 'maxMembers', 'memberCount',
+          'currentWeek', 'guaranteeFundGoud', 'lateFeePerDayGoud', 'memberUserIds',
+          'status', 'createdAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'inviteCode', 'groupName', 'leaderName', 'leaderUserId',
+          'contributionAmountGoud', 'frequencyLabel', 'maxMembers', 'memberCount',
+          'currentWeek', 'guaranteeFundGoud', 'lateFeePerDayGoud', 'memberUserIds',
+          'status', 'createdAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == groupId
+        && data.inviteCode is string && data.inviteCode.size() >= 3 && data.inviteCode.size() <= 24
+        && data.groupName is string && data.groupName.size() >= 2 && data.groupName.size() <= 100
+        && data.leaderName is string && data.leaderName.size() >= 2 && data.leaderName.size() <= 100
+        && data.leaderUserId is string && data.leaderUserId.size() >= 1 && data.leaderUserId.size() <= 128
+        && data.contributionAmountGoud is number && data.contributionAmountGoud >= 50 && data.contributionAmountGoud <= 1000000
+        && data.frequencyLabel in ['Chak Semèn', 'Chak 2 Semèn', 'Chak Mwa']
+        && data.maxMembers is int && data.maxMembers >= 2 && data.maxMembers <= 50
+        && data.memberCount is int && data.memberCount >= 0 && data.memberCount <= 50
+        && data.currentWeek is int && data.currentWeek >= 1 && data.currentWeek <= 1000
+        && data.guaranteeFundGoud is number && data.guaranteeFundGoud >= 0 && data.guaranteeFundGoud <= 500000000
+        && data.lateFeePerDayGoud is number && data.lateFeePerDayGoud >= 0 && data.lateFeePerDayGoud <= 10000
+        && data.memberUserIds is list && data.memberUserIds.size() >= 1 && data.memberUserIds.size() <= 50
+        && data.status in ['Aktif', 'Konplete']
+        && data.createdAtLabel is string && data.createdAtLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSolidarityGroupMember(data, memberId, groupId) {
+      return data.keys().hasAll([
+          'id', 'groupId', 'userId', 'fullName', 'phone',
+          'weeklyStatus', 'lastPaidWeek', 'lastPaidAtLabel', 'lastContributionReceipt',
+          'payoutStatus', 'payoutOrder', 'expectedPayoutDate', 'paidOutDate',
+          'payoutAmountGoud', 'payoutReceiptNumber', 'paidOutByAgentName',
+          'paidOutByAgentCode', 'joinedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'groupId', 'userId', 'fullName', 'phone',
+          'weeklyStatus', 'lastPaidWeek', 'lastPaidAtLabel', 'lastContributionReceipt',
+          'payoutStatus', 'payoutOrder', 'expectedPayoutDate', 'paidOutDate',
+          'payoutAmountGoud', 'payoutReceiptNumber', 'paidOutByAgentName',
+          'paidOutByAgentCode', 'joinedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == memberId
+        && data.groupId is string && data.groupId == groupId
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 30
+        && data.weeklyStatus in ['Peye', 'An Reta']
+        && data.lastPaidWeek is int && data.lastPaidWeek >= 0 && data.lastPaidWeek <= 1000
+        && data.lastPaidAtLabel is string && data.lastPaidAtLabel.size() <= 60
+        && data.lastContributionReceipt is string && data.lastContributionReceipt.size() <= 40
+        && data.payoutStatus in ['Poko Touche', 'Deja Touche']
+        && data.payoutOrder is int && data.payoutOrder >= 1 && data.payoutOrder <= 50
+        && data.expectedPayoutDate is string && data.expectedPayoutDate.size() <= 60
+        && data.paidOutDate is string && data.paidOutDate.size() <= 60
+        && data.payoutAmountGoud is number && data.payoutAmountGoud >= 0 && data.payoutAmountGoud <= 500000000
+        && data.payoutReceiptNumber is string && data.payoutReceiptNumber.size() <= 40
+        && data.paidOutByAgentName is string && data.paidOutByAgentName.size() <= 100
+        && data.paidOutByAgentCode is string && data.paidOutByAgentCode.size() <= 40
+        && data.joinedAtLabel is string && data.joinedAtLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /solidarityGroupCodes/{inviteCode} {
+      allow get: if isVerifiedUser() && isValidId(inviteCode);
+      allow list: if isVerifiedOfficeAgent();
+      allow create: if isVerifiedUser()
+        && isValidId(inviteCode)
+        && isValidSolidarityGroupCodeLookup(incoming(), inviteCode)
+        && incoming().status == 'Aktif'
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOfficeAgent()
+        && isValidId(inviteCode)
+        && isValidSolidarityGroupCodeLookup(incoming(), inviteCode)
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().groupId == existing().groupId
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(inviteCode) && isAdmin();
+    }
+
+    match /solidarityGroups/{groupId} {
+      allow get: if isValidId(groupId) && (
+        isVerifiedOfficeAgent()
+        || (isVerifiedUser() && request.auth.uid in existing().memberUserIds)
+      );
+      allow list: if isVerifiedOfficeAgent()
+        || (isVerifiedUser() && request.auth.uid in resource.data.memberUserIds);
+      allow create: if isVerifiedUser()
+        && isValidId(groupId)
+        && isValidSolidarityGroup(incoming(), groupId)
+        && incoming().leaderUserId == request.auth.uid
+        && request.auth.uid in incoming().memberUserIds
+        && incoming().memberUserIds.size() == 1
+        && incoming().memberCount in [0, 1]
+        && incoming().currentWeek == 1
+        && incoming().guaranteeFundGoud == 0
+        && incoming().lateFeePerDayGoud == 50
+        && incoming().status == 'Aktif'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(groupId)
+        && isValidSolidarityGroup(incoming(), groupId)
+        && incoming().id == existing().id
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().leaderUserId == existing().leaderUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isVerifiedOfficeAgent()
+          || (
+            isVerifiedUser()
+            && existing().status == 'Aktif'
+            && incoming().status == 'Aktif'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'memberUserIds', 'updatedAt'])
+            && incoming().memberCount == existing().memberCount + 1
+            && incoming().memberCount <= existing().maxMembers
+            && !(request.auth.uid in existing().memberUserIds)
+            && request.auth.uid in incoming().memberUserIds
+            && incoming().memberUserIds.size() <= 50
+          )
+        );
+      allow delete: if isValidId(groupId) && isAdmin();
+
+      match /members/{memberId} {
+        allow get: if isValidId(groupId) && isValidId(memberId) && (
+          isVerifiedOfficeAgent()
+          || (
+            isVerifiedUser()
+            && exists(/databases/$(database)/documents/solidarityGroups/$(groupId))
+            && request.auth.uid in get(/databases/$(database)/documents/solidarityGroups/$(groupId)).data.memberUserIds
+          )
+        );
+        allow list: if isValidId(groupId) && (
+          isVerifiedOfficeAgent()
+          || (
+            isVerifiedUser()
+            && exists(/databases/$(database)/documents/solidarityGroups/$(groupId))
+            && request.auth.uid in get(/databases/$(database)/documents/solidarityGroups/$(groupId)).data.memberUserIds
+          )
+        );
+        allow create: if isValidId(groupId)
+          && isValidId(memberId)
+          && isValidSolidarityGroupMember(incoming(), memberId, groupId)
+          && incoming().weeklyStatus == 'An Reta'
+          && incoming().payoutStatus == 'Poko Touche'
+          && incoming().lastPaidWeek == 0
+          && incoming().payoutAmountGoud == 0
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            isVerifiedOfficeAgent()
+            || (isVerifiedUser() && incoming().userId == request.auth.uid)
+          );
+        allow update: if isValidId(groupId)
+          && isValidId(memberId)
+          && isVerifiedOfficeAgent()
+          && isValidSolidarityGroupMember(incoming(), memberId, groupId)
+          && incoming().id == existing().id
+          && incoming().groupId == existing().groupId
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(groupId) && isValidId(memberId) && isAdmin();
+      }
+    }
+
+    // 32. Loan Top-Up Requests (Ralonj Kapital 5,000G - 15,000G · Admin-Only Approval · Cashier Handover)
+    function isValidLoanTopUpRequest(data, topUpId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'clientCode', 'clientName', 'clientPhone',
+          'loanApplicationId', 'loanReferenceCode',
+          'originalLoanAmountGoud', 'originalTotalRepaymentGoud',
+          'paidAmountAtRequestGoud', 'paidPercentAtRequest',
+          'requestedAmountGoud', 'topUpTotalRepaymentGoud',
+          'preferredBranch', 'clientNote', 'status',
+          'disbursementBranch', 'disbursementDate', 'disbursementTime',
+          'adminNote', 'approvedBy', 'approvedAtLabel',
+          'handedOutByAgentCode', 'handedOutAtLabel', 'receiptNumber',
+          'createdAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().size() == 28
+        && data.id == topUpId
+        && data.userId is string && data.userId.size() <= 128
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100
+        && data.loanApplicationId is string && data.loanApplicationId.size() <= 128
+        && data.paidPercentAtRequest is number && data.paidPercentAtRequest >= 0 && data.paidPercentAtRequest <= 100
+        && data.requestedAmountGoud is number && data.requestedAmountGoud >= 5000 && data.requestedAmountGoud <= 15000
+        && data.topUpTotalRepaymentGoud is number && data.topUpTotalRepaymentGoud >= 6499 && data.topUpTotalRepaymentGoud <= 19501
+        && data.preferredBranch in ['Biwo Delmas 24', 'Biwo Solino']
+        && data.clientNote is string && data.clientNote.size() <= 300
+        && data.status in ['Ankou', 'Apwouve', 'Remèt', 'Rejte']
+        && data.disbursementBranch in ['', 'Biwo Delmas 24', 'Biwo Solino']
+        && data.disbursementDate is string && data.disbursementDate.size() <= 20
+        && data.disbursementTime is string && data.disbursementTime.size() <= 20
+        && data.adminNote is string && data.adminNote.size() <= 300
+        && data.receiptNumber is string && data.receiptNumber.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /loanTopUpRequests/{topUpId} {
+      allow get: if isValidId(topUpId) && (
+        isAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid)
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/agentContracts/$(request.auth.uid)) && existing().status in ['Apwouve', 'Remèt'])
+      );
+      allow list: if isAdmin()
+        || (isVerifiedUser() && resource.data.userId == request.auth.uid)
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/agentContracts/$(request.auth.uid)) && resource.data.status in ['Apwouve', 'Remèt']);
+      allow create: if isVerifiedUser()
+        && isValidId(topUpId)
+        && isValidLoanTopUpRequest(incoming(), topUpId)
+        && incoming().userId == request.auth.uid
+        && get(/databases/$(database)/documents/loanApplications/$(incoming().loanApplicationId)).data.userId == request.auth.uid
+        && get(/databases/$(database)/documents/loanApplications/$(incoming().loanApplicationId)).data.status == 'Apwouve'
+        && incoming().status == 'Ankou'
+        && incoming().paidPercentAtRequest >= 75
+        && incoming().disbursementBranch == ''
+        && incoming().approvedBy == ''
+        && incoming().handedOutByAgentCode == ''
+        && incoming().receiptNumber == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(topUpId)
+        && isValidLoanTopUpRequest(incoming(), topUpId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().loanApplicationId == existing().loanApplicationId
+        && incoming().requestedAmountGoud == existing().requestedAmountGoud
+        && incoming().topUpTotalRepaymentGoud == existing().topUpTotalRepaymentGoud
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && existing().status == 'Ankou'
+            && incoming().status in ['Apwouve', 'Rejte']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'disbursementBranch', 'disbursementDate', 'disbursementTime',
+              'adminNote', 'approvedBy', 'approvedAtLabel', 'updatedAt'
+            ])
+          )
+          || (
+            (isAdmin() || hasAgentRole(['Kesye Biwo', 'Toulede']))
+            && existing().status == 'Apwouve'
+            && incoming().status == 'Remèt'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'handedOutByAgentCode', 'handedOutAtLabel', 'receiptNumber', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(topUpId) && isAdmin();
+    }
+  }
+}
